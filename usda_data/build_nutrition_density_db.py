@@ -411,7 +411,7 @@ def main() -> None:
                 sum(CURATED_RECORDS[v]["standard_serving_g"] for v in vnames) / len(vnames), 1
             )
             density_mean = round(
-                sum(CURATED_RECORDS[v]["density_g_per_cm3"] for v in vnames) / len(vnames), 1
+                sum(CURATED_RECORDS[v]["density_g_per_cm3"] for v in vnames) / len(vnames), 2
             )
             presets = compute_presets(serving_mean, kcal_mean)
             usda_desc = f"Group of: {', '.join(vnames)}"

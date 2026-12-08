@@ -2,7 +2,7 @@
   "metadata": {
     "version": "2.0.0",
     "dataset_version": "v2_25class",
-    "generated_at_utc": "2026-12-05T09:25:51Z",
+    "generated_at_utc": "2026-12-08T09:19:08Z",
     "num_classes": 25,
     "num_groups": 2,
     "num_variants": 5,
@@ -300,7 +300,7 @@
       "kcal_per_100g": 198.5,
       "standard_serving_g": 138.5,
       "preparation_notes": "Merged group of chicken_breast, chicken_thigh. Default nutrition and density values are the arithmetic mean of its variants (1 decimal); select a specific variant in the UI for exact cut values.",
-      "density_g_per_cm3": 1.0,
+      "density_g_per_cm3": 1.04,
       "density_basis": "derived_mean_of_variants",
       "density_source": "Derived arithmetic mean of variants: chicken_breast (1.05 g/cm3), chicken_thigh (1.02 g/cm3).",
       "portion_presets": {
@@ -714,7 +714,7 @@
       "kcal_per_100g": 218.7,
       "standard_serving_g": 130.7,
       "preparation_notes": "Merged group of meat_loaf, pork_chop, steak. Default nutrition and density values are the arithmetic mean of its variants (1 decimal); select a specific variant in the UI for exact cut values.",
-      "density_g_per_cm3": 1.0,
+      "density_g_per_cm3": 1.02,
       "density_basis": "derived_mean_of_variants",
       "density_source": "Derived arithmetic mean of variants: meat_loaf (0.98 g/cm3), pork_chop (1.03 g/cm3), steak (1.05 g/cm3).",
       "portion_presets": {

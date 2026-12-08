@@ -4,6 +4,8 @@
   "source_weights": "runs/detect/yolo11n_vfn25/weights/best.pt",
   "exported_weights": "models/best.pt",
   "recommended_conf_threshold": 0.15,
+  "agnostic_nms": true,
+  "nms_iou": 0.7,
   "imgsz": 640,
   "nc": 25,
   "names": [
