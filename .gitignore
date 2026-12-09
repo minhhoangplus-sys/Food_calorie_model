@@ -12,3 +12,14 @@ runs/
 __pycache__/
 .ipynb_checkpoints/
 myenv/
+
+# Nutrition5k: photos/depth are downloaded by pipeline/n5k_download.py (see data/nutrition5k/README.md)
+data/nutrition5k/dishes/
+data/nutrition5k/yolo/*/images/
+data/nutrition5k/yolo/*/labels.cache
+data/nutrition5k/yolo/*.yaml
+data/nutrition5k/finetune*
+.superpowers/
+
+# AI agent context file (local only)
+AGENTS.md

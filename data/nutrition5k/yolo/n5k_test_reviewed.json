@@ -1,0 +1,859 @@
+{
+ "dish_1557862345": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "chicken_breast",
+    "box": [
+     313,
+     148,
+     498,
+     334
+    ]
+   }
+  ]
+ },
+ "dish_1557862738": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "steak",
+    "box": [
+     299.5,
+     127.5,
+     501.8,
+     335.7
+    ]
+   }
+  ]
+ },
+ "dish_1557936599": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     341.1,
+     151.9,
+     553.3,
+     393.8
+    ]
+   }
+  ]
+ },
+ "dish_1557937079": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     272.1,
+     174.4,
+     495.7,
+     332.1
+    ]
+   }
+  ]
+ },
+ "dish_1558030182": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "baked_potato",
+    "box": [
+     244,
+     133,
+     462,
+     310
+    ]
+   }
+  ]
+ },
+ "dish_1558030383": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     292.8,
+     132.5,
+     469.4,
+     416.4
+    ]
+   }
+  ]
+ },
+ "dish_1558031302": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "baked_potato",
+    "box": [
+     244,
+     158,
+     457,
+     338
+    ]
+   }
+  ]
+ },
+ "dish_1558110335": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     349,
+     213,
+     483,
+     355
+    ]
+   }
+  ]
+ },
+ "dish_1558549605": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "white_rice",
+    "box": [
+     269.8,
+     98.6,
+     523.9,
+     385.2
+    ]
+   }
+  ]
+ },
+ "dish_1558635523": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "white_rice",
+    "box": [
+     308,
+     155,
+     471,
+     340
+    ]
+   }
+  ]
+ },
+ "dish_1558639526": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "carrot",
+    "box": [
+     302.9,
+     74.2,
+     505.4,
+     316
+    ]
+   }
+  ]
+ },
+ "dish_1558639849": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "carrot",
+    "box": [
+     230.4,
+     181.8,
+     449.4,
+     326.7
+    ]
+   }
+  ]
+ },
+ "dish_1558641200": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "carrot",
+    "box": [
+     303.2,
+     120,
+     473.5,
+     288.1
+    ]
+   }
+  ]
+ },
+ "dish_1558720097": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "carrot",
+    "box": [
+     291,
+     102.9,
+     517.7,
+     356.6
+    ]
+   }
+  ]
+ },
+ "dish_1559233627": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     290.1,
+     129,
+     465.4,
+     304.6
+    ]
+   }
+  ]
+ },
+ "dish_1559578551": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     284,
+     64,
+     496.8,
+     374.8
+    ]
+   }
+  ]
+ },
+ "dish_1559841950": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     368.2,
+     33,
+     533.8,
+     184.4
+    ]
+   }
+  ]
+ },
+ "dish_1560203400": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     296.7,
+     141,
+     555,
+     378.8
+    ]
+   }
+  ]
+ },
+ "dish_1561393715": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     219.3,
+     144.8,
+     355.4,
+     419.6
+    ]
+   }
+  ]
+ },
+ "dish_1561405332": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     288.4,
+     112.3,
+     495,
+     356.3
+    ]
+   }
+  ]
+ },
+ "dish_1561405356": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     358.8,
+     112.7,
+     493.7,
+     336.8
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     266.2,
+     129.6,
+     315.2,
+     170.7
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     312.3,
+     315.2,
+     360.4,
+     360.5
+    ]
+   },
+   {
+    "cls": "chicken_breast",
+    "box": [
+     253.3,
+     137.8,
+     401.7,
+     334.9
+    ]
+   }
+  ]
+ },
+ "dish_1561578775": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     331.4,
+     220.6,
+     575.7,
+     421.6
+    ]
+   }
+  ]
+ },
+ "dish_1562085672": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "yeast_bread",
+    "box": [
+     240.9,
+     102.4,
+     478.2,
+     367.2
+    ]
+   }
+  ]
+ },
+ "dish_1562099053": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     461,
+     0.8,
+     600.4,
+     102.3
+    ]
+   }
+  ]
+ },
+ "dish_1562099076": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "carrot",
+    "box": [
+     299.7,
+     0,
+     443.9,
+     55
+    ]
+   },
+   {
+    "cls": "pizza",
+    "box": [
+     460.5,
+     1.1,
+     598,
+     102.7
+    ]
+   }
+  ]
+ },
+ "dish_1562690886": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     226.3,
+     194.8,
+     355.2,
+     416.2
+    ]
+   }
+  ]
+ },
+ "dish_1562703345": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     257.6,
+     140.1,
+     446,
+     313.3
+    ]
+   }
+  ]
+ },
+ "dish_1562963246": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     432.7,
+     84.9,
+     623.1,
+     380.9
+    ]
+   }
+  ]
+ },
+ "dish_1563218408": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     359.9,
+     153.3,
+     567.8,
+     345.8
+    ]
+   }
+  ]
+ },
+ "dish_1563294987": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     225.5,
+     98.9,
+     393.7,
+     286
+    ]
+   }
+  ]
+ },
+ "dish_1563305513": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     274.3,
+     14.2,
+     639,
+     398
+    ]
+   }
+  ]
+ },
+ "dish_1563389548": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "chicken_breast",
+    "box": [
+     240,
+     157,
+     524,
+     397
+    ]
+   }
+  ]
+ },
+ "dish_1563897938": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     200.5,
+     99,
+     378.8,
+     258
+    ]
+   }
+  ]
+ },
+ "dish_1564427406": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "chicken_breast",
+    "box": [
+     255,
+     113,
+     532,
+     379
+    ]
+   }
+  ]
+ },
+ "dish_1564675380": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     204.9,
+     46.7,
+     281.2,
+     360.3
+    ]
+   }
+  ]
+ },
+ "dish_1565020755": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     369.3,
+     71.7,
+     512.9,
+     364.9
+    ]
+   }
+  ]
+ },
+ "dish_1565117429": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     288.9,
+     42.8,
+     555.1,
+     407.1
+    ]
+   }
+  ]
+ },
+ "dish_1565123783": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     451.3,
+     1.4,
+     625.2,
+     165.7
+    ]
+   }
+  ]
+ },
+ "dish_1565638478": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "green_beans",
+    "box": [
+     147.5,
+     33.9,
+     500.4,
+     315
+    ]
+   }
+  ]
+ },
+ "dish_1565638515": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "green_beans",
+    "box": [
+     150,
+     29.4,
+     533.7,
+     315.9
+    ]
+   },
+   {
+    "cls": "pork_chop",
+    "box": [
+     374.3,
+     26.3,
+     540.4,
+     264.3
+    ]
+   }
+  ]
+ },
+ "dish_1565638550": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "green_beans",
+    "box": [
+     148.6,
+     31,
+     525.5,
+     279.1
+    ]
+   },
+   {
+    "cls": "chicken_breast",
+    "box": [
+     231,
+     260,
+     339,
+     446
+    ]
+   },
+   {
+    "cls": "pork_chop",
+    "box": [
+     379,
+     41,
+     537,
+     265
+    ]
+   }
+  ]
+ },
+ "dish_1565811000": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "chicken_breast",
+    "box": [
+     192,
+     74,
+     598,
+     431
+    ]
+   }
+  ]
+ },
+ "dish_1565811025": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "broccoli",
+    "box": [
+     484,
+     164,
+     584,
+     283
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     399,
+     110,
+     484,
+     222
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     318,
+     83,
+     400,
+     160
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     266,
+     155,
+     393,
+     220
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     331,
+     300,
+     418,
+     392
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     325,
+     225,
+     441,
+     306
+    ]
+   },
+   {
+    "cls": "chicken_breast",
+    "box": [
+     201,
+     126,
+     272,
+     323
+    ]
+   },
+   {
+    "cls": "chicken_breast",
+    "box": [
+     425,
+     294,
+     550,
+     393
+    ]
+   }
+  ]
+ },
+ "dish_1565811061": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "carrot",
+    "box": [
+     191,
+     121,
+     529,
+     287
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     294,
+     68,
+     455,
+     150
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     506,
+     186,
+     570,
+     234
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     319,
+     368,
+     393,
+     448
+    ]
+   },
+   {
+    "cls": "broccoli",
+    "box": [
+     233,
+     306,
+     303,
+     375
+    ]
+   }
+  ]
+ },
+ "dish_1565974375": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     277.9,
+     85.1,
+     581.7,
+     363.4
+    ]
+   }
+  ]
+ },
+ "dish_1566328724": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "chicken_breast",
+    "box": [
+     290,
+     113,
+     553,
+     462
+    ]
+   }
+  ]
+ },
+ "dish_1566328776": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     148.2,
+     0,
+     556.3,
+     309.2
+    ]
+   },
+   {
+    "cls": "chicken_breast",
+    "box": [
+     351,
+     168,
+     545,
+     472
+    ]
+   }
+  ]
+ },
+ "dish_1566851549": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "pizza",
+    "box": [
+     402.1,
+     0,
+     622.9,
+     285.5
+    ]
+   }
+  ]
+ },
+ "dish_1568305198": {
+  "reviewed": true,
+  "items": [
+   {
+    "cls": "bacon",
+    "box": [
+     195,
+     109,
+     562,
+     474
+    ]
+   }
+  ]
+ }
+}
