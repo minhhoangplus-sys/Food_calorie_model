@@ -1,14 +1,12 @@
 # Nutrition5k evaluation of Step 5 — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Measure how wrong the Step 5 pipeline's grams/kcal are on real, weighed Nutrition5k plates, and how much of that comes from Depth Anything.
 
 **Architecture:** A downloader picks the 318 overhead dishes whose mass is ≥90% in our 28 classes. A small data module parses Nutrition5k metadata and depth. An eval script reuses `MealPredictor`'s loaded models and `volume_estimator` functions to compute grams per class three ways (true depth, Depth Anything + anchor A, full `predict()` output), tunes A on the official train split and scores the test split once.
 
-**Tech Stack:** Python (`/home/tuan/code/myenv/bin/python`), numpy, scipy.ndimage, cv2, ultralytics, transformers, unittest.
+**Tech Stack:** Python 3 (project virtualenv), numpy, scipy.ndimage, cv2, ultralytics, transformers, unittest.
 
-**Spec:** `docs/superpowers/specs/2026-12-02-nutrition5k-eval-design.md`
+**Spec:** `docs/nutrition5k/2026-12-02-nutrition5k-eval-design.md`
 
 ## Global Constraints
 

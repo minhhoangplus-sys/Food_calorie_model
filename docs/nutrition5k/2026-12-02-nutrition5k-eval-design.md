@@ -12,7 +12,7 @@
 
 **Anti-goals.** Tuning and reporting on the same plates; touching Steps 1–4 or the VFN test set; using Nutrition5k camera settings as app defaults.
 
-**Constraints.** Uses the 318 overhead dishes whose mass is ≥90% in our 28 classes (≈190 MB, saved to `data/nutrition5k/`, git-ignored). Python env `/home/tuan/code/myenv`. Existing pipeline code is reused, not rewritten.
+**Constraints.** Uses the 318 overhead dishes whose mass is ≥90% in our 28 classes (≈190 MB, saved to `data/nutrition5k/`, git-ignored). Python: the project virtualenv. Existing pipeline code is reused, not rewritten.
 
 **Approaches considered**
 1. *Chosen:* evaluate the current pipeline on Nutrition5k as-is, tune one number. Cheapest, real answers, decides whether option 2 is needed.
