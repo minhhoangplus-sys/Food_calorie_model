@@ -1,0 +1,510 @@
+<title>Step 4 Code Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: an app shell, not a page. Top bar with three modes (Explore, Trace a run, Map).
+   Explore = outline | live source | inspector with a caller/callee graph.
+   Each file owns one colour that follows it everywhere (chips, graph nodes, links):
+   utils teal, train indigo, benchmark ochre, config plum, Ultralytics slate.
+   The memorable thing is the Trace player: a debugger-style walk through main() with a live call stack. */
+:root{
+  --canvas:#eceee9; --paper:#ffffff; --rule:#d6dad3; --ink:#1c2126; --soft:#5f6871;
+  --utils:#0f7d78; --utils-w:#dcf0ee;
+  --train:#3a49b8; --train-w:#e3e6fa;
+  --bench:#9a6a00; --bench-w:#f6ecd3;
+  --config:#7d3f9e; --config-w:#efe3f6;
+  --ext:#5b6673; --ext-w:#e5e8ec;
+  --hl:#fff1b8; --range:#f5f7f3; --now:#ffe27a;
+  --kw:#3a49b8; --str:#0f7d78; --com:#8b939b; --num:#9a6a00;
+  --f-ui:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-code:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --canvas:#14181c; --paper:#1b2025; --rule:#2d343b; --ink:#e3e8ec; --soft:#9ba5ae;
+  --utils:#4fc4bd; --utils-w:#163633; --train:#8f9bf4; --train-w:#232a55; --bench:#e0b247; --bench-w:#3a2f12;
+  --config:#c793e4; --config-w:#35213f; --ext:#a3adb8; --ext-w:#2a3138;
+  --hl:#4a3f12; --range:#20262c; --now:#6b5714; --kw:#9aa5f6; --str:#5ccfc6; --com:#76808a; --num:#e0b247; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --canvas:#14181c; --paper:#1b2025; --rule:#2d343b; --ink:#e3e8ec; --soft:#9ba5ae;
+  --utils:#4fc4bd; --utils-w:#163633; --train:#8f9bf4; --train-w:#232a55; --bench:#e0b247; --bench-w:#3a2f12;
+  --config:#c793e4; --config-w:#35213f; --ext:#a3adb8; --ext-w:#2a3138;
+  --hl:#4a3f12; --range:#20262c; --now:#6b5714; --kw:#9aa5f6; --str:#5ccfc6; --com:#76808a; --num:#e0b247; color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--canvas);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--train);outline-offset:2px;border-radius:4px}
+code,.mono{font-family:var(--f-code)}
+
+/* file colours */
+.c-utils{--fc:var(--utils);--fw:var(--utils-w)} .c-train{--fc:var(--train);--fw:var(--train-w)}
+.c-bench{--fc:var(--bench);--fw:var(--bench-w)} .c-config{--fc:var(--config);--fw:var(--config-w)} .c-ext{--fc:var(--ext);--fw:var(--ext-w)}
+.fchip{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.8rem;padding:1px 8px;border-radius:5px;background:var(--fw);color:var(--fc);white-space:nowrap}
+
+/* top bar */
+.bar{flex:none;background:var(--paper);border-bottom:1px solid var(--rule);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.bar h1{font-size:1.15rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.bar h1 small{font-weight:500;color:var(--soft);font-size:.86rem;margin-left:8px}
+.modes{display:flex;gap:2px;background:var(--canvas);padding:3px;border-radius:9px}
+.modes button{padding:5px 14px;border-radius:7px;font-weight:600;color:var(--soft)}
+.modes button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.navbtns{display:flex;gap:6px;margin-left:auto;align-items:center}
+.navbtns button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:7px;padding:4px 10px;font-weight:500;font-size:.9rem}
+.navbtns button:disabled{opacity:.4;cursor:default}
+.hint{color:var(--soft);font-size:.85rem}
+
+/* shell */
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 390px;gap:0}
+.pane{min-width:0;min-height:0;overflow:auto}
+.left{background:var(--paper);border-right:1px solid var(--rule);padding:14px 10px}
+.mid{display:flex;flex-direction:column;min-height:0}
+.right{background:var(--paper);border-left:1px solid var(--rule)}
+@media (max-width:1100px){.shell{grid-template-columns:220px minmax(0,1fr)} .right{grid-column:1/-1;border-left:0;border-top:1px solid var(--rule)}}
+@media (max-width:760px){html,body{height:auto}.shell{display:flex;flex-direction:column}.left{border-right:0;border-bottom:1px solid var(--rule);max-height:none}.mid .codebox{max-height:65vh}}
+
+/* outline */
+.file{margin-bottom:10px}
+.file > button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:7px;font-weight:600;text-align:left}
+.file > button:hover{background:var(--canvas)}
+.file > button[aria-current="true"]{background:var(--fw);color:var(--fc)}
+.file > button .ln{font-weight:500;color:var(--soft);font-size:.78rem}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fc);flex:none}
+.fns{list-style:none;margin:2px 0 0 12px;padding:0 0 0 8px;border-left:2px solid var(--fw)}
+.fns button{width:100%;text-align:left;font-family:var(--f-code);font-size:.8rem;padding:3px 8px;border-radius:5px;display:flex;justify-content:space-between;gap:6px}
+.fns button:hover{background:var(--canvas)}
+.fns button[aria-current="true"]{background:var(--fc);color:var(--paper)}
+.fns button span{color:inherit;opacity:.6}
+.legend{margin-top:14px;padding:10px 8px;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:6px;font-size:.84rem;color:var(--soft)}
+.legend b{color:var(--ink);font-weight:600}
+
+/* code */
+.codehead{flex:none;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.codehead .path{font-family:var(--f-code);font-size:.85rem;color:var(--soft)}
+.codebox{position:relative;flex:1;min-height:0;overflow:auto;background:var(--paper);font-family:var(--f-code);font-size:.82rem;line-height:1.62}
+.codebox pre{margin:0;padding:10px 0 40vh;min-width:max-content}
+.L{display:block;white-space:pre;padding-right:24px;position:relative}
+.L > i{display:inline-block;width:4.2em;padding-right:14px;text-align:right;color:var(--com);font-style:normal;user-select:none}
+.L.inr{background:var(--range)}
+.L.hl{background:var(--hl)}
+.L.now{background:var(--now)}
+.L.now::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ink)}
+.L.call > i{color:var(--ink);font-weight:700}
+.k{color:var(--kw);font-weight:500} .s{color:var(--str)} .cm{color:var(--com);font-style:italic} .nm{color:var(--num)}
+a.ref,a.cfg{color:var(--fc);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--fc) 45%,transparent);text-underline-offset:3px;cursor:pointer;border-radius:3px;font-weight:600}
+a.ref:hover,a.cfg:hover{background:var(--fw);text-decoration-color:var(--fc)}
+a.def{font-weight:700;color:var(--fc);text-decoration:none;cursor:pointer}
+a.ykey{color:var(--config);font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--config) 40%,transparent);text-underline-offset:3px}
+.tip{position:fixed;z-index:20;max-width:320px;background:var(--ink);color:var(--paper);padding:8px 10px;border-radius:7px;font-size:.84rem;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.tip b{font-family:var(--f-code);font-size:.82rem}
+
+/* inspector */
+.ins{padding:16px 18px 24px;display:flex;flex-direction:column;gap:16px}
+.ins h2{font-family:var(--f-code);font-size:1.15rem;margin:0;word-break:break-word}
+.ins .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.84rem;color:var(--soft)}
+.sig{font-family:var(--f-code);font-size:.8rem;background:var(--canvas);border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+.sig .a{color:var(--kw)} .sig .t{color:var(--soft)}
+.ins p{margin:0}
+.box h3{font-size:.86rem;font-weight:700;margin:0 0 6px;color:var(--soft)}
+.sites{display:flex;flex-direction:column;gap:4px}
+.site{display:flex;align-items:center;gap:8px;text-align:left;padding:5px 8px;border-radius:6px;border:1px solid var(--rule);font-size:.86rem}
+.site:hover{border-color:var(--fc);background:var(--fw)}
+.site code{font-size:.8rem;font-weight:600;color:var(--fc)}
+.site .where{margin-left:auto;color:var(--soft);font-size:.78rem;white-space:nowrap}
+.empty{color:var(--soft);font-size:.9rem}
+.ego{width:100%;height:auto;display:block}
+.ego text{font-family:var(--f-code);font-size:11px}
+.ego .n{cursor:pointer}
+.ego .n rect{fill:var(--fw);stroke:var(--fc);stroke-width:1.2}
+.ego .n text{fill:var(--fc);font-weight:600}
+.ego .n.me rect{fill:var(--fc)} .ego .n.me text{fill:var(--paper)}
+.ego .n:hover rect{stroke-width:2.4}
+.ego .e{fill:none;stroke:var(--rule);stroke-width:1.6}
+.ego .lbl{fill:var(--soft);font-family:var(--f-ui);font-size:11px}
+.note{background:var(--canvas);border-radius:8px;padding:10px 12px;font-size:.9rem}
+
+/* trace */
+.trace{display:flex;flex-direction:column;gap:10px}
+.trace .pick{display:flex;flex-wrap:wrap;gap:6px}
+.trace .pick button{border:1px solid var(--rule);border-radius:7px;padding:4px 10px;font-weight:600;font-size:.88rem}
+.trace .pick button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.tsteps button{width:100%;text-align:left;display:grid;grid-template-columns:2.2em 1fr;gap:4px;padding:5px 6px;border-radius:6px;font-size:.86rem;color:var(--soft)}
+.tsteps button:hover{background:var(--canvas);color:var(--ink)}
+.tsteps button[aria-current="true"]{background:var(--fw);color:var(--ink);font-weight:600}
+.tsteps .n{font-variant-numeric:tabular-nums;color:var(--soft);font-weight:600}
+.tsteps .depth1{padding-left:14px} .tsteps .depth2{padding-left:28px}
+.stack{display:flex;flex-direction:column-reverse;gap:4px}
+.frame{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;background:var(--fw);border-left:4px solid var(--fc);font-family:var(--f-code);font-size:.82rem;text-align:left}
+.frame.top{box-shadow:0 0 0 2px var(--fc) inset}
+.frame span{margin-left:auto;font-family:var(--f-ui);color:var(--soft);font-size:.76rem}
+.player{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.player button{border:1px solid var(--rule);border-radius:7px;padding:5px 12px;font-weight:600}
+.player button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.player button:disabled{opacity:.4;cursor:default}
+.prog{height:4px;background:var(--canvas);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.prog i{transition:width .25s}.frame{animation:pop .22s ease-out}@keyframes pop{from{transform:translateX(-6px);opacity:.3}}}
+
+/* map */
+.mapwrap{flex:1;min-height:0;overflow:auto;background:var(--paper);padding:12px}
+.map text{font-family:var(--f-code);font-size:12px}
+.map .n{cursor:pointer}
+.map .n rect{fill:var(--fw);stroke:var(--fc);stroke-width:1.2}
+.map .n text{fill:var(--fc);font-weight:600}
+.map .n.dim{opacity:.25}
+.map .n.on rect{fill:var(--fc)} .map .n.on text{fill:var(--paper)}
+.map .e{fill:none;stroke:var(--rule);stroke-width:1.4}
+.map .e.out{stroke:var(--ink);stroke-width:2.4}
+.map .e.in{stroke:var(--soft);stroke-width:2.4;stroke-dasharray:5 4}
+.map .e.dim{opacity:.18}
+.map .col{fill:var(--soft);font-family:var(--f-ui);font-size:13px;font-weight:700}
+</style>
+
+<header class="bar">
+  <h1>Step 4 Code Atlas<small>config.yaml, utils.py, train_yolo.py, benchmark_val.py</small></h1>
+  <div class="modes" role="group" aria-label="Mode">
+    <button data-mode="explore" aria-pressed="true">Explore</button>
+    <button data-mode="trace" aria-pressed="false">Trace a run</button>
+    <button data-mode="map" aria-pressed="false">Map</button>
+  </div>
+  <div class="navbtns">
+    <span class="hint" id="hint">Click any underlined name to jump to it</span>
+    <button id="back" disabled aria-label="Go back"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Back</button>
+  </div>
+</header>
+
+<div class="shell" id="shell">
+  <nav class="pane left" id="left" aria-label="Files and functions"></nav>
+  <section class="mid" id="mid">
+    <div class="codehead" id="codehead"></div>
+    <div class="codebox" id="codebox" tabindex="0" aria-label="Source code"></div>
+  </section>
+  <aside class="pane right" id="right" aria-live="polite"></aside>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script id="data" type="application/json">{"src":{"utils.py":"\"\"\"Shared configuration, path resolution, and dataset helpers for Step 4.\"\"\"\n\nfrom __future__ import annotations\n\nfrom pathlib import Path\nfrom typing import Any\n\nimport yaml\n\nREPO_ROOT = Path(__file__).resolve().parent.parent\nDEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / \"config.yaml\"\nIMAGE_EXTENSIONS = {\".jpg\", \".jpeg\", \".png\"}\n\n\ndef load_config(config_path: Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:\n    \"\"\"Load YAML configuration from disk.\"\"\"  \n    path = Path(config_path).resolve()\n    if not path.is_file():\n        raise FileNotFoundError(f\"Config file not found: {path}\")\n    with path.open(\"r\", encoding=\"utf-8\") as f:\n        data = yaml.safe_load(f)\n    if not isinstance(data, dict):\n        raise ValueError(f\"Invalid config YAML structure in {path}\")\n    return data\n\n\ndef resolve_repo_path(path_str: str | Path) -> Path:\n    \"\"\"Resolve a path relative to REPO_ROOT unless already absolute.\"\"\"\n    p = Path(path_str)\n    if p.is_absolute():\n        return p.resolve()\n    return (REPO_ROOT / p).resolve()\n\n\ndef _list_images(img_dir: Path) -> list[Path]:\n    \"\"\"Return sorted image file paths inside img_dir.\"\"\"\n    return sorted(\n        p for p in img_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS\n    )\n\n\ndef _infer_label_dir(dataset_root: Path, img_rel_or_abs: str | Path, split_name: str) -> Path:\n    \"\"\"Infer YOLO label directory matching an images directory.\"\"\"\n    img_path = Path(img_rel_or_abs)\n    parts = list(img_path.parts)\n    if \"images\" in parts:\n        idx = parts.index(\"images\")\n        parts[idx] = \"labels\"\n        candidate = Path(*parts)\n        resolved = candidate if candidate.is_absolute() else (dataset_root / candidate)\n        return resolved.resolve()\n    return (dataset_root / \"labels\" / split_name).resolve()\n\n\ndef inspect_dataset(data_yaml_path: Path) -> dict[str, Any]:\n    \"\"\"Load data.yaml, resolve relative paths cleanly, and verify train/val directories.\"\"\"\n    yaml_path = Path(data_yaml_path).resolve()\n    if not yaml_path.is_file():\n        raise FileNotFoundError(f\"Dataset YAML not found: {yaml_path}\")\n\n    with yaml_path.open(\"r\", encoding=\"utf-8\") as f:\n        data = yaml.safe_load(f)\n    if not isinstance(data, dict):\n        raise ValueError(f\"Invalid dataset YAML structure in {yaml_path}\")\n\n    raw_path = Path(data.get(\"path\", \".\"))\n    # Avoid Ultralytics resolving `path: .` against cwd or global DATASETS_DIR.\n    dataset_root = (\n        raw_path.resolve() if raw_path.is_absolute() else (yaml_path.parent / raw_path).resolve()\n    )\n\n    train_entry = data.get(\"train\", \"images/train\")\n    val_entry = data.get(\"val\", \"images/val\")\n    train_img_dir = (\n        Path(train_entry).resolve()\n        if Path(train_entry).is_absolute()\n        else (dataset_root / train_entry).resolve()\n    )\n    val_img_dir = (\n        Path(val_entry).resolve()\n        if Path(val_entry).is_absolute()\n        else (dataset_root / val_entry).resolve()\n    )\n\n    if not train_img_dir.is_dir():\n        raise FileNotFoundError(f\"Train image directory not found: {train_img_dir}\")\n    if not val_img_dir.is_dir():\n        raise FileNotFoundError(f\"Validation image directory not found: {val_img_dir}\")\n\n    train_label_dir = _infer_label_dir(dataset_root, train_entry, \"train\")\n    val_label_dir = _infer_label_dir(dataset_root, val_entry, \"val\")\n\n    train_images = _list_images(train_img_dir)\n    val_images = _list_images(val_img_dir)\n\n    names = data.get(\"names\", {})\n    nc = int(data.get(\"nc\", len(names)))\n\n    resolved_payload = dict(data)\n    resolved_payload[\"path\"] = str(dataset_root)\n\n    return {\n        \"source_yaml\": yaml_path,\n        \"dataset_root\": dataset_root,\n        \"train_img_dir\": train_img_dir,\n        \"val_img_dir\": val_img_dir,\n        \"train_label_dir\": train_label_dir,\n        \"val_label_dir\": val_label_dir,\n        \"train_images\": train_images,\n        \"val_images\": val_images,\n        \"train_count\": len(train_images),\n        \"val_count\": len(val_images),\n        \"nc\": nc,\n        \"names\": names,\n        \"resolved_payload\": resolved_payload,\n    }\n\n\ndef write_resolved_data_yaml(dataset_info: dict[str, Any], out_path: Path) -> Path:\n    \"\"\"Write a copy of data.yaml with an absolute `path` so Ultralytics resolves splits cleanly.\"\"\"\n    target = Path(out_path).resolve()\n    target.parent.mkdir(parents=True, exist_ok=True)\n    with target.open(\"w\", encoding=\"utf-8\") as f:\n        yaml.safe_dump(dataset_info[\"resolved_payload\"], f, sort_keys=False)\n    return target\n\n\ndef resolve_model_specs(cfg: dict[str, Any], cli_models: list[str] | None) -> list[tuple[str, str]]:\n    \"\"\"Return ordered list of (run_tag, weights_ref) pairs from config or CLI override.\"\"\"\n    cfg_models = cfg.get(\"models\", {})\n    if not cli_models:\n        if not cfg_models:\n            raise ValueError(\"No models specified in config.yaml under 'models'.\")\n        return [(str(k), str(v)) for k, v in cfg_models.items()]\n\n    specs: list[tuple[str, str]] = []\n    for entry in cli_models:\n        if entry in cfg_models:\n            specs.append((entry, str(cfg_models[entry])))\n            continue\n        tag = entry[:-3] if entry.endswith(\".pt\") else entry\n        weights = entry if entry.endswith(\".pt\") else f\"{entry}.pt\"\n        specs.append((tag, weights))\n    return specs\n\n\ndef resolve_device(cfg_device: Any) -> str:\n    \"\"\"Resolve compute device lazily (imports torch only during real execution).\"\"\"\n    if cfg_device is not None and str(cfg_device).strip() != \"\":\n        return str(cfg_device)\n    import torch\n\n    return \"0\" if torch.cuda.is_available() else \"cpu\"\n","train_yolo.py":"\"\"\"Train and compare YOLO nano architectures on the curated 28-class VFN dataset.\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport random\nimport sys\nimport time\nfrom pathlib import Path\nfrom typing import Any\n\nimport numpy as np\n\n# Allow execution from either repo root (`python Modeling/train_yolo.py`) or `Modeling/`\n_SCRIPT_DIR = Path(__file__).resolve().parent\nif str(_SCRIPT_DIR) not in sys.path:\n    sys.path.insert(0, str(_SCRIPT_DIR))\n\nfrom utils import (\n    DEFAULT_CONFIG_PATH,\n    inspect_dataset,\n    load_config,\n    resolve_device,\n    resolve_model_specs,\n    resolve_repo_path,\n    write_resolved_data_yaml,\n)\n\n\ndef parse_args() -> argparse.Namespace:\n    \"\"\"Parse command-line options for YOLO training.\"\"\"\n    parser = argparse.ArgumentParser(\n        description=\"Step 4: Train YOLO models with strict parity hyperparameters.\"\n    )\n    parser.add_argument(\n        \"--config\",\n        type=Path,\n        default=DEFAULT_CONFIG_PATH,\n        help=\"Path to Modeling/config.yaml\",\n    )\n    parser.add_argument(\n        \"--data\",\n        type=Path,\n        default=None,\n        help=\"Optional override path to dataset data.yaml\",\n    )\n    parser.add_argument(\n        \"--models\",\n        nargs=\"+\",\n        default=None,\n        help=\"Model tags or checkpoints to train (e.g. yolov8n yolo11n yolo26n)\",\n    )\n    parser.add_argument(\"--epochs\", type=int, default=None, help=\"Override epochs\")\n    parser.add_argument(\"--batch\", type=int, default=None, help=\"Override batch size\")\n    parser.add_argument(\"--imgsz\", type=int, default=None, help=\"Override image size\")\n    parser.add_argument(\"--device\", type=str, default=None, help=\"Override compute device\")\n    parser.add_argument(\n        \"--dry-run\",\n        action=\"store_true\",\n        help=\"Validate config/dataset and print planned training runs without training or writing files.\",\n    )\n    return parser.parse_args()\n\n\ndef _reset_seeds(seed: int) -> None:\n    \"\"\"Reset Python, NumPy, and PyTorch random seeds before each model run.\"\"\"\n    import torch\n\n    random.seed(seed)\n    np.random.seed(seed)\n    torch.manual_seed(seed)\n    if torch.cuda.is_available():\n        torch.cuda.manual_seed_all(seed)\n\n\ndef _import_runtime_deps() -> tuple[Any, Any]:\n    \"\"\"Lazily import torch and Ultralytics YOLO with actionable guidance if missing.\"\"\"\n    try:\n        import torch\n        from ultralytics import YOLO\n    except ImportError as exc:\n        raise SystemExit(\n            f\"Missing runtime dependency ({exc}). Install packages first:\\n\"\n            \"  pip install -r requirements-ds.txt\"\n        ) from exc\n    return torch, YOLO\n\n\ndef build_train_params(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:\n    \"\"\"Merge YAML training config with CLI overrides.\"\"\"\n    t_cfg = dict(cfg.get(\"training\", {}))\n    if args.epochs is not None:\n        t_cfg[\"epochs\"] = args.epochs\n    if args.batch is not None:\n        t_cfg[\"batch\"] = args.batch\n    if args.imgsz is not None:\n        t_cfg[\"imgsz\"] = args.imgsz\n    if args.device is not None:\n        t_cfg[\"device\"] = args.device\n    return t_cfg\n\n\ndef main() -> None:\n    \"\"\"Run Step 4 parity training across configured YOLO models.\"\"\"\n    args = parse_args()\n    cfg = load_config(args.config)\n    paths_cfg = cfg[\"paths\"]\n\n    data_yaml_path = (\n        args.data.resolve() if args.data else resolve_repo_path(paths_cfg[\"data_yaml\"])\n    )\n    dataset_info = inspect_dataset(data_yaml_path)\n    runs_dir = resolve_repo_path(paths_cfg[\"runs_dir\"])\n    model_specs = resolve_model_specs(cfg, args.models)\n    t_cfg = build_train_params(cfg, args)\n\n    print(\"=== Step 4: YOLO Training Plan ===\")\n    print(f\"Dataset root : {dataset_info['dataset_root']}\")\n    print(f\"Classes (nc) : {dataset_info['nc']}\")\n    print(f\"Train images : {dataset_info['train_count']}\")\n    print(f\"Val images   : {dataset_info['val_count']}\")\n    print(f\"Runs dir     : {runs_dir}\")\n    print(\n        f\"Hyperparams  : imgsz={t_cfg['imgsz']}, epochs={t_cfg['epochs']}, \"\n        f\"patience={t_cfg['patience']}, batch={t_cfg['batch']}, \"\n        f\"optimizer={t_cfg['optimizer']}, lr0={t_cfg['lr0']}, seed={t_cfg['seed']}\"\n    )\n    for tag, weights in model_specs:\n        run_name = f\"{tag}_vfn28\"\n        print(f\"  -> {tag}: init={weights} | output={runs_dir / run_name / 'weights' / 'best.pt'}\")\n\n    if args.dry_run:\n        print(\"\\n[dry-run] Validation passed. No files written and no training started.\")\n        return\n\n    torch, YOLO = _import_runtime_deps()\n    device = resolve_device(t_cfg.get(\"device\"))\n    resolved_yaml = write_resolved_data_yaml(\n        dataset_info, runs_dir.parent / \"resolved_data.yaml\"\n    )\n    print(f\"\\nUsing device : {device}\")\n    print(f\"Resolved YAML: {resolved_yaml}\")\n\n    summary: list[dict[str, Any]] = []\n    for tag, weights in model_specs:\n        run_name = f\"{tag}_vfn28\"\n        print(f\"\\n--- Training {tag} ({weights}) ---\")\n        _reset_seeds(int(t_cfg[\"seed\"]))\n\n        model = YOLO(weights)\n        start_time = time.perf_counter()\n        model.train(\n            data=str(resolved_yaml),\n            imgsz=int(t_cfg[\"imgsz\"]),\n            epochs=int(t_cfg[\"epochs\"]),\n            patience=int(t_cfg[\"patience\"]),\n            batch=int(t_cfg[\"batch\"]),\n            seed=int(t_cfg[\"seed\"]),\n            deterministic=bool(t_cfg[\"deterministic\"]),\n            workers=int(t_cfg[\"workers\"]),\n            device=device,\n            optimizer=str(t_cfg[\"optimizer\"]),\n            lr0=float(t_cfg[\"lr0\"]),\n            cos_lr=bool(t_cfg[\"cos_lr\"]),\n            fliplr=float(t_cfg[\"fliplr\"]),\n            scale=float(t_cfg[\"scale\"]),\n            hsv_h=float(t_cfg[\"hsv_h\"]),\n            hsv_s=float(t_cfg[\"hsv_s\"]),\n            hsv_v=float(t_cfg[\"hsv_v\"]),\n            project=str(runs_dir),\n            name=run_name,\n            exist_ok=True,\n            plots=True,\n        )\n        elapsed_min = (time.perf_counter() - start_time) / 60.0\n        best_pt = runs_dir / run_name / \"weights\" / \"best.pt\"\n        summary.append(\n            {\n                \"model\": tag,\n                \"run_dir\": runs_dir / run_name,\n                \"best_pt\": best_pt,\n                \"elapsed_min\": elapsed_min,\n            }\n        )\n\n        del model\n        if torch.cuda.is_available():\n            torch.cuda.empty_cache()\n\n    print(\"\\n=== Training Summary ===\")\n    for item in summary:\n        print(\n            f\"{item['model']:10s} | {item['elapsed_min']:6.2f} min | \"\n            f\"best.pt exists={item['best_pt'].is_file()} | {item['best_pt']}\"\n        )\n\n\nif __name__ == \"__main__\":\n    main()\n","benchmark_val.py":"\"\"\"Benchmark trained YOLO models on the validation set and export the best weights.\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport shutil\nimport sys\nimport time\nfrom datetime import datetime, timezone\nfrom pathlib import Path\nfrom typing import Any\n\nimport numpy as np\nimport pandas as pd\nfrom PIL import Image\n\n# Allow execution from either repo root (`python Modeling/benchmark_val.py`) or `Modeling/`\n_SCRIPT_DIR = Path(__file__).resolve().parent\nif str(_SCRIPT_DIR) not in sys.path:\n    sys.path.insert(0, str(_SCRIPT_DIR))\n\nfrom utils import (\n    DEFAULT_CONFIG_PATH,\n    inspect_dataset,\n    load_config,\n    resolve_device,\n    resolve_model_specs,\n    resolve_repo_path,\n    write_resolved_data_yaml,\n)\n\n\ndef parse_args() -> argparse.Namespace:\n    \"\"\"Parse command-line options for validation benchmarking.\"\"\"\n    parser = argparse.ArgumentParser(\n        description=\"Step 4: Benchmark trained YOLO models strictly on the validation set.\"\n    )\n    parser.add_argument(\n        \"--config\",\n        type=Path,\n        default=DEFAULT_CONFIG_PATH,\n        help=\"Path to Modeling/config.yaml\",\n    )\n    parser.add_argument(\n        \"--data\",\n        type=Path,\n        default=None,\n        help=\"Optional override path to dataset data.yaml\",\n    )\n    parser.add_argument(\n        \"--models\",\n        nargs=\"+\",\n        default=None,\n        help=\"Subset of model tags to evaluate (e.g. yolov8n yolo11n)\",\n    )\n    parser.add_argument(\"--device\", type=str, default=None, help=\"Override compute device\")\n    parser.add_argument(\n        \"--skip-cpu-latency\",\n        action=\"store_true\",\n        help=\"Skip single-image CPU latency measurement\",\n    )\n    parser.add_argument(\n        \"--dry-run\",\n        action=\"store_true\",\n        help=\"Validate val split & checkpoint paths without running inference or writing files.\",\n    )\n    return parser.parse_args()\n\n\ndef _import_runtime_deps() -> tuple[Any, Any]:\n    \"\"\"Lazily import torch and Ultralytics YOLO with actionable guidance if missing.\"\"\"\n    try:\n        import torch\n        from ultralytics import YOLO\n    except ImportError as exc:\n        raise SystemExit(\n            f\"Missing runtime dependency ({exc}). Install packages first:\\n\"\n            \"  pip install -r requirements-ds.txt\"\n        ) from exc\n    return torch, YOLO\n\n\ndef load_val_ground_truth(\n    val_images: list[Path], val_label_dir: Path\n) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:\n    \"\"\"Load pixel-space ground-truth boxes and categorize val images by item multiplicity.\"\"\"\n    gt_by_image: dict[str, dict[str, Any]] = {}\n    counts = {\"total\": 0, \"empty\": 0, \"single_item\": 0, \"multi_class\": 0, \"same_class_x2plus\": 0}\n\n    for img_path in val_images:\n        with Image.open(img_path) as im:\n            w, h = im.size\n\n        lbl_path = val_label_dir / f\"{img_path.stem}.txt\"\n        boxes: list[list[float]] = []\n        classes: list[int] = []\n\n        if lbl_path.is_file():\n            with lbl_path.open(\"r\", encoding=\"utf-8\") as f:\n                for line in f:\n                    parts = line.strip().split()\n                    if len(parts) < 5:\n                        continue\n                    cls_id = int(float(parts[0]))\n                    xc, yc, bw, bh = map(float, parts[1:5])\n                    x1 = (xc - bw / 2.0) * w\n                    y1 = (yc - bh / 2.0) * h\n                    x2 = (xc + bw / 2.0) * w\n                    y2 = (yc + bh / 2.0) * h\n                    boxes.append([x1, y1, x2, y2])\n                    classes.append(cls_id)\n\n        n_boxes = len(classes)\n        n_distinct = len(set(classes))\n        if n_boxes == 0:\n            category = \"empty\"\n        elif n_boxes == 1:\n            category = \"single_item\"\n        elif n_distinct >= 2:\n            category = \"multi_class\"\n        else:\n            category = \"same_class_x2plus\"\n\n        counts[\"total\"] += 1\n        counts[category] += 1\n        gt_by_image[img_path.name] = {\n            \"boxes\": np.array(boxes, dtype=np.float32).reshape(-1, 4),\n            \"classes\": np.array(classes, dtype=np.int64),\n            \"category\": category,\n        }\n\n    return gt_by_image, counts\n\n\ndef compute_iou_matrix(boxes_a: np.ndarray, boxes_b: np.ndarray) -> np.ndarray:\n    \"\"\"Compute pairwise IoU between two (N, 4) and (M, 4) xyxy box arrays.\"\"\"\n    if len(boxes_a) == 0 or len(boxes_b) == 0:\n        return np.zeros((len(boxes_a), len(boxes_b)), dtype=np.float32)\n\n    x1 = np.maximum(boxes_a[:, None, 0], boxes_b[None, :, 0])\n    y1 = np.maximum(boxes_a[:, None, 1], boxes_b[None, :, 1])\n    x2 = np.minimum(boxes_a[:, None, 2], boxes_b[None, :, 2])\n    y2 = np.minimum(boxes_a[:, None, 3], boxes_b[None, :, 3])\n\n    inter = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)\n    area_a = np.maximum(0.0, boxes_a[:, 2] - boxes_a[:, 0]) * np.maximum(\n        0.0, boxes_a[:, 3] - boxes_a[:, 1]\n    )\n    area_b = np.maximum(0.0, boxes_b[:, 2] - boxes_b[:, 0]) * np.maximum(\n        0.0, boxes_b[:, 3] - boxes_b[:, 1]\n    )\n    union = area_a[:, None] + area_b[None, :] - inter\n    return np.where(union > 0.0, inter / union, 0.0)\n\n\ndef _prf(tp: int, fp: int, fn: int) -> tuple[float, float, float]:\n    \"\"\"Compute precision, recall, and F1 safely.\"\"\"\n    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0\n    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0\n    f1 = (2.0 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0\n    return precision, recall, f1\n\n\ndef evaluate_conf_threshold(\n    preds_by_image: dict[str, dict[str, np.ndarray]],\n    gt_by_image: dict[str, dict[str, Any]],\n    conf_thresh: float,\n    iou_thresh: float,\n) -> dict[str, Any]:\n    \"\"\"Perform greedy 1-to-1 class-aware matching at a given confidence threshold.\"\"\"\n    buckets = {\n        \"all\": [0, 0, 0],\n        \"multi_item\": [0, 0, 0],\n        \"multi_class\": [0, 0, 0],\n        \"same_class_x2plus\": [0, 0, 0],\n    }\n\n    for img_name, gt in gt_by_image.items():\n        gt_boxes = gt[\"boxes\"]\n        gt_cls = gt[\"classes\"]\n        category = gt[\"category\"]\n\n        pred = preds_by_image[img_name]\n        keep = pred[\"confs\"] >= conf_thresh\n        p_boxes = pred[\"boxes\"][keep]\n        p_cls = pred[\"classes\"][keep]\n        p_confs = pred[\"confs\"][keep]\n\n        order = np.argsort(-p_confs)\n        p_boxes = p_boxes[order]\n        p_cls = p_cls[order]\n\n        matched_gt: set[int] = set()\n        tp = 0\n        fp = 0\n\n        if len(p_boxes) > 0 and len(gt_boxes) > 0:\n            ious = compute_iou_matrix(p_boxes, gt_boxes)\n            for p_idx in range(len(p_boxes)):\n                same_cls = (gt_cls == p_cls[p_idx])\n                best_gt = -1\n                best_iou = iou_thresh\n                for g_idx in np.where(same_cls)[0]:\n                    if int(g_idx) in matched_gt:\n                        continue\n                    val = float(ious[p_idx, g_idx])\n                    if val >= best_iou:\n                        best_iou = val\n                        best_gt = int(g_idx)\n                if best_gt >= 0:\n                    matched_gt.add(best_gt)\n                    tp += 1\n                else:\n                    fp += 1\n        else:\n            fp = len(p_boxes)\n\n        fn = len(gt_boxes) - len(matched_gt)\n\n        buckets[\"all\"][0] += tp\n        buckets[\"all\"][1] += fp\n        buckets[\"all\"][2] += fn\n\n        if category in (\"multi_class\", \"same_class_x2plus\"):\n            buckets[\"multi_item\"][0] += tp\n            buckets[\"multi_item\"][1] += fp\n            buckets[\"multi_item\"][2] += fn\n            buckets[category][0] += tp\n            buckets[category][1] += fp\n            buckets[category][2] += fn\n\n    tp_all, fp_all, fn_all = buckets[\"all\"]\n    prec, rec, f1 = _prf(tp_all, fp_all, fn_all)\n    m_prec, m_rec, m_f1 = _prf(*buckets[\"multi_item\"])\n    _, mc_rec, _ = _prf(*buckets[\"multi_class\"])\n    _, sc_rec, _ = _prf(*buckets[\"same_class_x2plus\"])\n\n    n_imgs = max(len(gt_by_image), 1)\n    balanced_score = 0.5 * f1 + 0.5 * m_f1\n\n    return {\n        \"conf_threshold\": round(conf_thresh, 4),\n        \"precision\": round(prec, 4),\n        \"recall\": round(rec, 4),\n        \"f1\": round(f1, 4),\n        \"tp\": tp_all,\n        \"fp\": fp_all,\n        \"fn\": fn_all,\n        \"fp_per_image\": round(fp_all / n_imgs, 4),\n        \"fn_per_image\": round(fn_all / n_imgs, 4),\n        \"multi_precision\": round(m_prec, 4),\n        \"multi_recall\": round(m_rec, 4),\n        \"multi_f1\": round(m_f1, 4),\n        \"multi_class_recall\": round(mc_rec, 4),\n        \"same_class_x2plus_recall\": round(sc_rec, 4),\n        \"balanced_score\": round(balanced_score, 4),\n    }\n\n\ndef measure_latency(\n    weights_path: Path,\n    image_paths: list[Path],\n    imgsz: int,\n    device_str: str,\n    warmup: int,\n    max_images: int,\n) -> dict[str, float]:\n    \"\"\"Measure single-image (batch=1) inference latency in milliseconds.\"\"\"\n    torch, YOLO = _import_runtime_deps()\n    model = YOLO(str(weights_path))\n    sample = image_paths[:max_images]\n    is_cuda = device_str != \"cpu\" and torch.cuda.is_available()\n\n    for img_p in sample[: min(warmup, len(sample))]:\n        model.predict(str(img_p), imgsz=imgsz, device=device_str, verbose=False)\n    if is_cuda:\n        torch.cuda.synchronize()\n\n    timings_ms: list[float] = []\n    for img_p in sample:\n        if is_cuda:\n            torch.cuda.synchronize()\n        t0 = time.perf_counter()\n        model.predict(str(img_p), imgsz=imgsz, device=device_str, verbose=False)\n        if is_cuda:\n            torch.cuda.synchronize()\n        timings_ms.append((time.perf_counter() - t0) * 1000.0)\n\n    del model\n    if is_cuda:\n        torch.cuda.empty_cache()\n\n    arr = np.array(timings_ms, dtype=np.float64)\n    return {\n        \"mean_ms\": round(float(arr.mean()), 2),\n        \"median_ms\": round(float(np.median(arr)), 2),\n        \"p95_ms\": round(float(np.percentile(arr, 95)), 2),\n        \"n_images\": len(sample),\n    }\n\n\ndef collect_val_predictions(\n    weights_path: Path,\n    val_images: list[Path],\n    imgsz: int,\n    predict_iou: float,\n    device_str: str,\n    min_conf: float,\n) -> dict[str, dict[str, np.ndarray]]:\n    \"\"\"Run inference once over all val images at a low conf floor for threshold sweeping.\"\"\"\n    torch, YOLO = _import_runtime_deps()\n    model = YOLO(str(weights_path))\n    preds: dict[str, dict[str, np.ndarray]] = {}\n\n    for img_p in val_images:\n        res_list = model.predict(\n            source=str(img_p),\n            imgsz=imgsz,\n            conf=min_conf,\n            iou=predict_iou,\n            device=device_str,\n            verbose=False,\n        )\n        boxes_obj = res_list[0].boxes\n        if boxes_obj is None or len(boxes_obj) == 0:\n            preds[img_p.name] = {\n                \"boxes\": np.zeros((0, 4), dtype=np.float32),\n                \"confs\": np.zeros((0,), dtype=np.float32),\n                \"classes\": np.zeros((0,), dtype=np.int64),\n            }\n        else:\n            preds[img_p.name] = {\n                \"boxes\": boxes_obj.xyxy.cpu().numpy().astype(np.float32),\n                \"confs\": boxes_obj.conf.cpu().numpy().astype(np.float32),\n                \"classes\": boxes_obj.cls.cpu().numpy().astype(np.int64),\n            }\n\n    del model\n    if device_str != \"cpu\" and torch.cuda.is_available():\n        torch.cuda.empty_cache()\n    return preds\n\n\ndef write_markdown_report(\n    report_path: Path,\n    model_summaries: list[dict[str, Any]],\n    sweep_df: pd.DataFrame,\n    winner: dict[str, Any],\n    val_counts: dict[str, int],\n    latency_target_ms: float,\n    args_skip_cpu: bool,\n) -> None:\n    \"\"\"Write human-readable validation benchmark report for Step 4.\"\"\"\n    report_path.parent.mkdir(parents=True, exist_ok=True)\n    winner_tag = winner[\"model\"]\n    winner_sweep = sweep_df[sweep_df[\"model\"] == winner_tag]\n\n    lines = [\n        \"# Step 4 Validation Benchmark Report (YOLOv8n vs. YOLO11n)\",\n        \"\",\n        f\"> **Generated (UTC):** {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}\",\n        \"> **Evaluation Policy:** Evaluated strictly on the **validation split (`val`)**. \"\n        \"The held-out `test` split was **NOT** touched in this step.\",\n        \"\",\n        \"## 1. Validation Split Composition\",\n        f\"- **Total images:** {val_counts['total']}\",\n        f\"- **Single-item (`1 box`):** {val_counts['single_item']}\",\n        f\"- **Multi-class (`>=2 distinct classes`):** {val_counts['multi_class']}\",\n        f\"- **Same-class multi-instance (`>=2 boxes, 1 class`):** {val_counts['same_class_x2plus']}\",\n        \"\",\n        \"## 2. Model Comparison (Validation Set)\",\n        \"\",\n        \"| Model | Precision | Recall | mAP@50 | mAP@50-95 | Best Conf | Balanced F1 | FP / img |\",\n        \"| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\",\n    ]\n    for m in model_summaries:\n        lines.append(\n            f\"| **{m['model']}** | {m['val_precision']:.4f} | {m['val_recall']:.4f} | \"\n            f\"{m['val_map50']:.4f} | **{m['val_map50_95']:.4f}** | \"\n            f\"{m['best_conf']:.2f} | {m['best_balanced_score']:.4f} | {m['best_fp_per_img']:.4f} |\"\n        )\n\n    lines.extend(\n        [\n            \"\",\n            f\"## 3. Single-Image (`batch=1`) Inference Latency (Target `< {latency_target_ms:.0f} ms`)\",\n            \"\",\n            \"| Model | Primary Device | Mean (ms) | Median (ms) | P95 (ms) | CPU Mean (ms) | Meets Target |\",\n            \"| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\",\n        ]\n    )\n    for m in model_summaries:\n        lat = m[\"primary_latency\"]\n        cpu_str = \"Skipped\" if args_skip_cpu or m[\"cpu_latency\"] is None else f\"{m['cpu_latency']['mean_ms']:.2f}\"\n        meets = \"PASS\" if lat[\"mean_ms\"] < latency_target_ms else \"FAIL\"\n        lines.append(\n            f\"| **{m['model']}** | {m['device']} | {lat['mean_ms']:.2f} | \"\n            f\"{lat['median_ms']:.2f} | {lat['p95_ms']:.2f} | {cpu_str} | {meets} |\"\n        )\n\n    lines.extend(\n        [\n            \"\",\n            \"## 4. Selected Winner\",\n            f\"- **Winning Model:** `{winner['model']}` (`mAP@50-95 = {winner['val_map50_95']:.4f}`, `mAP@50 = {winner['val_map50']:.4f}`)\",\n            f\"- **Recommended Confidence Threshold:** `{winner['best_conf']:.2f}`\",\n            \"- **Exported Checkpoint:** `models/best.pt`\",\n            \"- **Metadata:** `models/model_meta.json`\",\n            \"\",\n            f\"## 5. Confidence Threshold Sweep \u2014 `{winner_tag}` (`val` set, IoU >= 0.50)\",\n            \"\",\n            \"| Conf | Precision | Recall | F1 | Multi-Item Recall | Multi-Item F1 | FP / img | FN / img |\",\n            \"| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\",\n        ]\n    )\n    for _, row in winner_sweep.iterrows():\n        lines.append(\n            f\"| {row['conf_threshold']:.2f} | {row['precision']:.4f} | {row['recall']:.4f} | \"\n            f\"{row['f1']:.4f} | {row['multi_recall']:.4f} | {row['multi_f1']:.4f} | \"\n            f\"{row['fp_per_image']:.4f} | {row['fn_per_image']:.4f} |\"\n        )\n\n    report_path.write_text(\"\\n\".join(lines) + \"\\n\", encoding=\"utf-8\")\n\n\ndef main() -> None:\n    \"\"\"Run Step 4 validation benchmarking, latency timing, and model selection.\"\"\"\n    args = parse_args()\n    cfg = load_config(args.config)\n    b_cfg = cfg[\"benchmark\"]\n    if b_cfg.get(\"split\") != \"val\":\n        raise ValueError(\n            f\"Strict isolation violation: benchmark.split must be 'val', got {b_cfg.get('split')!r}.\"\n        )\n\n    paths_cfg = cfg[\"paths\"]\n    t_cfg = cfg[\"training\"]\n\n    data_yaml_path = (\n        args.data.resolve() if args.data else resolve_repo_path(paths_cfg[\"data_yaml\"])\n    )\n    dataset_info = inspect_dataset(data_yaml_path)\n    runs_dir = resolve_repo_path(paths_cfg[\"runs_dir\"])\n    models_export_dir = resolve_repo_path(paths_cfg[\"models_export_dir\"])\n    reports_dir = resolve_repo_path(paths_cfg[\"reports_dir\"])\n    model_specs = resolve_model_specs(cfg, args.models)\n\n    gt_by_image, val_counts = load_val_ground_truth(\n        dataset_info[\"val_images\"], dataset_info[\"val_label_dir\"]\n    )\n\n    print(\"=== Step 4: Validation Benchmark Plan ===\")\n    print(f\"Benchmark split : {b_cfg['split']} (strictly val-only; test split untouched)\")\n    print(\n        f\"Val breakdown   : total={val_counts['total']} | 1_box={val_counts['single_item']} | \"\n        f\"multi_class={val_counts['multi_class']} | same_class_x2+={val_counts['same_class_x2plus']}\"\n    )\n    print(f\"Export dir      : {models_export_dir}\")\n    print(f\"Reports dir     : {reports_dir}\")\n\n    available: list[tuple[str, Path]] = []\n    for tag, _ in model_specs:\n        ckpt = runs_dir / f\"{tag}_vfn28\" / \"weights\" / \"best.pt\"\n        status = \"FOUND\" if ckpt.is_file() else \"MISSING\"\n        print(f\"  -> {tag}: {ckpt} [{status}]\")\n        if ckpt.is_file():\n            available.append((tag, ckpt))\n\n    if args.dry_run:\n        print(\"\\n[dry-run] Validation passed. No inference run and no files written.\")\n        return\n\n    if not available:\n        raise SystemExit(\n            \"No trained checkpoints found. Run `python Modeling/train_yolo.py` first.\"\n        )\n\n    torch, YOLO = _import_runtime_deps()\n    device = resolve_device(args.device if args.device is not None else t_cfg.get(\"device\"))\n    resolved_yaml = write_resolved_data_yaml(\n        dataset_info, runs_dir.parent / \"resolved_data.yaml\"\n    )\n\n    imgsz = int(t_cfg[\"imgsz\"])\n    batch = int(t_cfg[\"batch\"])\n    iou_match = float(b_cfg[\"iou_match_threshold\"])\n    predict_iou = float(b_cfg[\"predict_iou\"])\n    conf_thresholds = [float(c) for c in b_cfg[\"conf_thresholds\"]]\n    min_conf_floor = min(0.05, min(conf_thresholds))\n\n    all_sweep_rows: list[dict[str, Any]] = []\n    model_summaries: list[dict[str, Any]] = []\n\n    for tag, ckpt in available:\n        print(f\"\\n--- Benchmarking {tag} ({ckpt}) ---\")\n        yolo_model = YOLO(str(ckpt))\n        val_res = yolo_model.val(\n            data=str(resolved_yaml),\n            split=\"val\",\n            imgsz=imgsz,\n            batch=batch,\n            device=device,\n            plots=True,\n            verbose=False,\n        )\n        val_precision = float(val_res.box.mp)\n        val_recall = float(val_res.box.mr)\n        val_map50 = float(val_res.box.map50)\n        val_map50_95 = float(val_res.box.map)\n        del yolo_model\n        if device != \"cpu\" and torch.cuda.is_available():\n            torch.cuda.empty_cache()\n\n        primary_latency = measure_latency(\n            ckpt,\n            dataset_info[\"val_images\"],\n            imgsz=imgsz,\n            device_str=device,\n            warmup=int(b_cfg[\"latency_warmup\"]),\n            max_images=int(b_cfg[\"latency_gpu_images\"]),\n        )\n        cpu_latency = None\n        if not args.skip_cpu_latency:\n            if device == \"cpu\":\n                cpu_latency = primary_latency\n            else:\n                cpu_latency = measure_latency(\n                    ckpt,\n                    dataset_info[\"val_images\"],\n                    imgsz=imgsz,\n                    device_str=\"cpu\",\n                    warmup=min(3, int(b_cfg[\"latency_warmup\"])),\n                    max_images=int(b_cfg[\"latency_cpu_images\"]),\n                )\n\n        preds = collect_val_predictions(\n            ckpt,\n            dataset_info[\"val_images\"],\n            imgsz=imgsz,\n            predict_iou=predict_iou,\n            device_str=device,\n            min_conf=min_conf_floor,\n        )\n\n        model_rows: list[dict[str, Any]] = []\n        for conf_t in conf_thresholds:\n            metrics = evaluate_conf_threshold(preds, gt_by_image, conf_t, iou_match)\n            metrics[\"model\"] = tag\n            model_rows.append(metrics)\n            all_sweep_rows.append(metrics)\n\n        best_row = max(\n            model_rows,\n            key=lambda r: (r[\"balanced_score\"], -r[\"fp_per_image\"]),\n        )\n        model_summaries.append(\n            {\n                \"model\": tag,\n                \"weights_path\": ckpt,\n                \"device\": device,\n                \"val_precision\": round(val_precision, 4),\n                \"val_recall\": round(val_recall, 4),\n                \"val_map50\": round(val_map50, 4),\n                \"val_map50_95\": round(val_map50_95, 4),\n                \"primary_latency\": primary_latency,\n                \"cpu_latency\": cpu_latency,\n                \"best_conf\": best_row[\"conf_threshold\"],\n                \"best_balanced_score\": best_row[\"balanced_score\"],\n                \"best_fp_per_img\": best_row[\"fp_per_image\"],\n            }\n        )\n\n    winner = max(\n        model_summaries,\n        key=lambda m: (m[\"val_map50_95\"], m[\"val_map50\"], -m[\"primary_latency\"][\"mean_ms\"]),\n    )\n\n    models_export_dir.mkdir(parents=True, exist_ok=True)\n    exported_weights = models_export_dir / \"best.pt\"\n    shutil.copy2(winner[\"weights_path\"], exported_weights)\n\n    meta_path = models_export_dir / \"model_meta.json\"\n    meta_payload = {\n        \"winning_model\": winner[\"model\"],\n        \"source_weights\": str(winner[\"weights_path\"]),\n        \"exported_weights\": str(exported_weights),\n        \"recommended_conf_threshold\": winner[\"best_conf\"],\n        \"imgsz\": imgsz,\n        \"nc\": dataset_info[\"nc\"],\n        \"val_metrics\": {\n            \"precision\": winner[\"val_precision\"],\n            \"recall\": winner[\"val_recall\"],\n            \"map50\": winner[\"val_map50\"],\n            \"map50_95\": winner[\"val_map50_95\"],\n        },\n        \"latency_ms\": {\n            \"primary\": winner[\"primary_latency\"],\n            \"cpu\": winner[\"cpu_latency\"],\n        },\n        \"evaluated_split\": \"val\",\n        \"generated_at_utc\": datetime.now(timezone.utc).isoformat(),\n    }\n    with meta_path.open(\"w\", encoding=\"utf-8\") as f:\n        json.dump(meta_payload, f, indent=2)\n\n    reports_dir.mkdir(parents=True, exist_ok=True)\n    sweep_df = pd.DataFrame(all_sweep_rows)\n    col_order = [\n        \"model\",\n        \"conf_threshold\",\n        \"precision\",\n        \"recall\",\n        \"f1\",\n        \"multi_precision\",\n        \"multi_recall\",\n        \"multi_f1\",\n        \"multi_class_recall\",\n        \"same_class_x2plus_recall\",\n        \"balanced_score\",\n        \"fp_per_image\",\n        \"fn_per_image\",\n        \"tp\",\n        \"fp\",\n        \"fn\",\n    ]\n    sweep_df = sweep_df[col_order]\n    sweep_csv_path = reports_dir / \"val_conf_sweep.csv\"\n    sweep_df.to_csv(sweep_csv_path, index=False)\n\n    report_md_path = reports_dir / \"val_benchmark_report.md\"\n    write_markdown_report(\n        report_md_path,\n        model_summaries=model_summaries,\n        sweep_df=sweep_df,\n        winner=winner,\n        val_counts=val_counts,\n        latency_target_ms=float(b_cfg[\"latency_target_ms\"]),\n        args_skip_cpu=args.skip_cpu_latency,\n    )\n\n    print(\"\\n=== Step 4 Benchmark Complete ===\")\n    print(f\"Winner         : {winner['model']} (mAP@50-95={winner['val_map50_95']:.4f}, best_conf={winner['best_conf']:.2f})\")\n    print(f\"Exported model : {exported_weights}\")\n    print(f\"Model metadata : {meta_path}\")\n    print(f\"Sweep CSV      : {sweep_csv_path}\")\n    print(f\"Report MD      : {report_md_path}\")\n\n\nif __name__ == \"__main__\":\n    main()\n","config.yaml":"# Step 4 configuration for YOLO training and validation-only benchmarking\n\npaths:\n  data_yaml: \"../yolo_dataset/data.yaml\"\n  runs_dir: \"runs/detect\"\n  models_export_dir: \"models\"\n  reports_dir: \"reports\"\n\n# Run tag -> Ultralytics pretrained checkpoint\nmodels:\n  yolov8n: \"yolov8n.pt\"\n  yolo11n: \"yolo11n.pt\"\n  # Optional 3rd candidate (uncomment or pass --models yolov8n yolo11n yolo26n):\n  # yolo26n: \"yolo26n.pt\"\n\n# Strict parity hyperparameters shared across all benchmarked models\ntraining:\n  imgsz: 640\n  epochs: 80\n  patience: 15\n  batch: 16\n  seed: 42\n  deterministic: true\n  workers: 4\n  device: null # Auto: \"0\" if CUDA is available else \"cpu\"\n  optimizer: \"AdamW\"\n  lr0: 0.001\n  cos_lr: true\n  fliplr: 0.5\n  scale: 0.5\n  hsv_h: 0.015\n  hsv_s: 0.7\n  hsv_v: 0.4\n\nbenchmark:\n  split: \"val\" # Strictly enforced; never evaluate \"test\" during Step 4\n  iou_match_threshold: 0.50\n  predict_iou: 0.70\n  conf_thresholds: [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60]\n  latency_warmup: 10\n  latency_gpu_images: 100\n  latency_cpu_images: 20\n  latency_target_ms: 100.0\n"},"funcs":[{"id":"utils.load_config","file":"utils.py","name":"load_config","start":15,"end":24,"args":[["config_path","Path"]],"ret":"dict[str, Any]","doc":"Load YAML configuration from disk."},{"id":"utils.resolve_repo_path","file":"utils.py","name":"resolve_repo_path","start":27,"end":32,"args":[["path_str","str | Path"]],"ret":"Path","doc":"Resolve a path relative to REPO_ROOT unless already absolute."},{"id":"utils._list_images","file":"utils.py","name":"_list_images","start":35,"end":39,"args":[["img_dir","Path"]],"ret":"list[Path]","doc":"Return sorted image file paths inside img_dir."},{"id":"utils._infer_label_dir","file":"utils.py","name":"_infer_label_dir","start":42,"end":52,"args":[["dataset_root","Path"],["img_rel_or_abs","str | Path"],["split_name","str"]],"ret":"Path","doc":"Infer YOLO label directory matching an images directory."},{"id":"utils.inspect_dataset","file":"utils.py","name":"inspect_dataset","start":55,"end":116,"args":[["data_yaml_path","Path"]],"ret":"dict[str, Any]","doc":"Load data.yaml, resolve relative paths cleanly, and verify train/val directories."},{"id":"utils.write_resolved_data_yaml","file":"utils.py","name":"write_resolved_data_yaml","start":119,"end":125,"args":[["dataset_info","dict[str, Any]"],["out_path","Path"]],"ret":"Path","doc":"Write a copy of data.yaml with an absolute `path` so Ultralytics resolves splits cleanly."},{"id":"utils.resolve_model_specs","file":"utils.py","name":"resolve_model_specs","start":128,"end":144,"args":[["cfg","dict[str, Any]"],["cli_models","list[str] | None"]],"ret":"list[tuple[str, str]]","doc":"Return ordered list of (run_tag, weights_ref) pairs from config or CLI override."},{"id":"utils.resolve_device","file":"utils.py","name":"resolve_device","start":147,"end":153,"args":[["cfg_device","Any"]],"ret":"str","doc":"Resolve compute device lazily (imports torch only during real execution)."},{"id":"train.parse_args","file":"train_yolo.py","name":"parse_args","start":30,"end":62,"args":[],"ret":"argparse.Namespace","doc":"Parse command-line options for YOLO training."},{"id":"train._reset_seeds","file":"train_yolo.py","name":"_reset_seeds","start":65,"end":73,"args":[["seed","int"]],"ret":"None","doc":"Reset Python, NumPy, and PyTorch random seeds before each model run."},{"id":"train._import_runtime_deps","file":"train_yolo.py","name":"_import_runtime_deps","start":76,"end":86,"args":[],"ret":"tuple[Any, Any]","doc":"Lazily import torch and Ultralytics YOLO with actionable guidance if missing."},{"id":"train.build_train_params","file":"train_yolo.py","name":"build_train_params","start":89,"end":100,"args":[["cfg","dict[str, Any]"],["args","argparse.Namespace"]],"ret":"dict[str, Any]","doc":"Merge YAML training config with CLI overrides."},{"id":"train.main","file":"train_yolo.py","name":"main","start":103,"end":195,"args":[],"ret":"None","doc":"Run Step 4 parity training across configured YOLO models."},{"id":"bench.parse_args","file":"benchmark_val.py","name":"parse_args","start":34,"end":68,"args":[],"ret":"argparse.Namespace","doc":"Parse command-line options for validation benchmarking."},{"id":"bench._import_runtime_deps","file":"benchmark_val.py","name":"_import_runtime_deps","start":71,"end":81,"args":[],"ret":"tuple[Any, Any]","doc":"Lazily import torch and Ultralytics YOLO with actionable guidance if missing."},{"id":"bench.load_val_ground_truth","file":"benchmark_val.py","name":"load_val_ground_truth","start":84,"end":133,"args":[["val_images","list[Path]"],["val_label_dir","Path"]],"ret":"tuple[dict[str, dict[str, Any]], dict[str, int]]","doc":"Load pixel-space ground-truth boxes and categorize val images by item multiplicity."},{"id":"bench.compute_iou_matrix","file":"benchmark_val.py","name":"compute_iou_matrix","start":136,"end":154,"args":[["boxes_a","np.ndarray"],["boxes_b","np.ndarray"]],"ret":"np.ndarray","doc":"Compute pairwise IoU between two (N, 4) and (M, 4) xyxy box arrays."},{"id":"bench._prf","file":"benchmark_val.py","name":"_prf","start":157,"end":162,"args":[["tp","int"],["fp","int"],["fn","int"]],"ret":"tuple[float, float, float]","doc":"Compute precision, recall, and F1 safely."},{"id":"bench.evaluate_conf_threshold","file":"benchmark_val.py","name":"evaluate_conf_threshold","start":165,"end":258,"args":[["preds_by_image","dict[str, dict[str, np.ndarray]]"],["gt_by_image","dict[str, dict[str, Any]]"],["conf_thresh","float"],["iou_thresh","float"]],"ret":"dict[str, Any]","doc":"Perform greedy 1-to-1 class-aware matching at a given confidence threshold."},{"id":"bench.measure_latency","file":"benchmark_val.py","name":"measure_latency","start":261,"end":300,"args":[["weights_path","Path"],["image_paths","list[Path]"],["imgsz","int"],["device_str","str"],["warmup","int"],["max_images","int"]],"ret":"dict[str, float]","doc":"Measure single-image (batch=1) inference latency in milliseconds."},{"id":"bench.collect_val_predictions","file":"benchmark_val.py","name":"collect_val_predictions","start":303,"end":342,"args":[["weights_path","Path"],["val_images","list[Path]"],["imgsz","int"],["predict_iou","float"],["device_str","str"],["min_conf","float"]],"ret":"dict[str, dict[str, np.ndarray]]","doc":"Run inference once over all val images at a low conf floor for threshold sweeping."},{"id":"bench.write_markdown_report","file":"benchmark_val.py","name":"write_markdown_report","start":345,"end":424,"args":[["report_path","Path"],["model_summaries","list[dict[str, Any]]"],["sweep_df","pd.DataFrame"],["winner","dict[str, Any]"],["val_counts","dict[str, int]"],["latency_target_ms","float"],["args_skip_cpu","bool"]],"ret":"None","doc":"Write human-readable validation benchmark report for Step 4."},{"id":"bench.main","file":"benchmark_val.py","name":"main","start":427,"end":647,"args":[],"ret":"None","doc":"Run Step 4 validation benchmarking, latency timing, and model selection."}],"calls":[{"frm":"bench.evaluate_conf_threshold","to":"bench.compute_iou_matrix","line":199,"file":"benchmark_val.py"},{"frm":"bench.evaluate_conf_threshold","to":"bench._prf","line":234,"file":"benchmark_val.py"},{"frm":"bench.evaluate_conf_threshold","to":"bench._prf","line":235,"file":"benchmark_val.py"},{"frm":"bench.evaluate_conf_threshold","to":"bench._prf","line":236,"file":"benchmark_val.py"},{"frm":"bench.evaluate_conf_threshold","to":"bench._prf","line":237,"file":"benchmark_val.py"},{"frm":"bench.measure_latency","to":"bench._import_runtime_deps","line":270,"file":"benchmark_val.py"},{"frm":"bench.measure_latency","to":"ext.YOLO","line":271,"file":"benchmark_val.py"},{"frm":"bench.measure_latency","to":"ext.predict","line":276,"file":"benchmark_val.py"},{"frm":"bench.measure_latency","to":"ext.predict","line":285,"file":"benchmark_val.py"},{"frm":"bench.collect_val_predictions","to":"bench._import_runtime_deps","line":312,"file":"benchmark_val.py"},{"frm":"bench.collect_val_predictions","to":"ext.YOLO","line":313,"file":"benchmark_val.py"},{"frm":"bench.collect_val_predictions","to":"ext.predict","line":317,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.parse_args","line":429,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.load_config","line":430,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.resolve_repo_path","line":441,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.inspect_dataset","line":443,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.resolve_repo_path","line":444,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.resolve_repo_path","line":445,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.resolve_repo_path","line":446,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.resolve_model_specs","line":447,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.load_val_ground_truth","line":449,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench._import_runtime_deps","line":479,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.resolve_device","line":480,"file":"benchmark_val.py"},{"frm":"bench.main","to":"utils.write_resolved_data_yaml","line":481,"file":"benchmark_val.py"},{"frm":"bench.main","to":"ext.YOLO","line":497,"file":"benchmark_val.py"},{"frm":"bench.main","to":"ext.val","line":498,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.measure_latency","line":515,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.measure_latency","line":528,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.collect_val_predictions","line":537,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.evaluate_conf_threshold","line":548,"file":"benchmark_val.py"},{"frm":"bench.main","to":"ext.copy2","line":581,"file":"benchmark_val.py"},{"frm":"bench.main","to":"bench.write_markdown_report","line":632,"file":"benchmark_val.py"},{"frm":"train.main","to":"train.parse_args","line":105,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.load_config","line":106,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.resolve_repo_path","line":110,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.inspect_dataset","line":112,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.resolve_repo_path","line":113,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.resolve_model_specs","line":114,"file":"train_yolo.py"},{"frm":"train.main","to":"train.build_train_params","line":115,"file":"train_yolo.py"},{"frm":"train.main","to":"train._import_runtime_deps","line":136,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.resolve_device","line":137,"file":"train_yolo.py"},{"frm":"train.main","to":"utils.write_resolved_data_yaml","line":138,"file":"train_yolo.py"},{"frm":"train.main","to":"train._reset_seeds","line":148,"file":"train_yolo.py"},{"frm":"train.main","to":"ext.YOLO","line":150,"file":"train_yolo.py"},{"frm":"train.main","to":"ext.train","line":152,"file":"train_yolo.py"},{"frm":"utils.inspect_dataset","to":"utils._infer_label_dir","line":90,"file":"utils.py"},{"frm":"utils.inspect_dataset","to":"utils._infer_label_dir","line":91,"file":"utils.py"},{"frm":"utils.inspect_dataset","to":"utils._list_images","line":93,"file":"utils.py"},{"frm":"utils.inspect_dataset","to":"utils._list_images","line":94,"file":"utils.py"}],"cfg":{"paths":3,"data_yaml":4,"runs_dir":5,"models_export_dir":6,"reports_dir":7,"models":10,"yolov8n":11,"yolo11n":12,"training":17,"imgsz":18,"epochs":19,"patience":20,"batch":21,"seed":22,"deterministic":23,"workers":24,"device":25,"optimizer":26,"lr0":27,"cos_lr":28,"fliplr":29,"scale":30,"hsv_h":31,"hsv_s":32,"hsv_v":33,"benchmark":35,"split":36,"iou_match_threshold":37,"predict_iou":38,"conf_thresholds":39,"latency_warmup":40,"latency_gpu_images":41,"latency_cpu_images":42,"latency_target_ms":43}}</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const FILES = ["config.yaml","utils.py","train_yolo.py","benchmark_val.py"];
+const FCLS = {"config.yaml":"c-config","utils.py":"c-utils","train_yolo.py":"c-train","benchmark_val.py":"c-bench"};
+const TAG2FILE = {utils:"utils.py",train:"train_yolo.py",bench:"benchmark_val.py"};
+const ROLE = {"config.yaml":"Every setting","utils.py":"Shared helpers","train_yolo.py":"Trains the models","benchmark_val.py":"Scores and picks the winner"};
+
+/* ---------- plain-English layer ---------- */
+const PLAIN = {
+ "utils.load_config":"Opens config.yaml and returns it as a Python dictionary. Stops with a clear error if the file is missing or isn't a dictionary.",
+ "utils.resolve_repo_path":"Turns a relative path from the config (like runs/detect) into a full path inside Food_calorie_model/, using REPO_ROOT. Absolute paths pass through unchanged.",
+ "utils._list_images":"Lists every image file (by extension) in one folder, sorted by name so the order is identical on every run.",
+ "utils._infer_label_dir":"Finds where the label .txt files are by swapping 'images' for 'labels' in the image folder path, YOLO's naming rule.",
+ "utils.inspect_dataset":"Reads data.yaml, works out the real dataset root (fixing 'path: .'), checks the train and val image folders exist, lists their images and returns one dictionary with folders, counts (3,576 / 547), class names and nc = 28. It never opens a label file.",
+ "utils.write_resolved_data_yaml":"Writes runs/resolved_data.yaml: the same data.yaml but with an absolute path, so Ultralytics can't resolve the dataset against the wrong folder.",
+ "utils.resolve_model_specs":"Returns the models to run as (tag, starting weights) pairs, e.g. ('yolo11n', 'yolo11n.pt'), from config.yaml or from --models on the command line.",
+ "utils.resolve_device":"If the config says device: null, imports torch and returns '0' (first GPU) when CUDA works, otherwise 'cpu'.",
+ "train.parse_args":"Defines the command-line options for training (--config, --data, --models, --dry-run and overrides) and reads what the user typed.",
+ "train._reset_seeds":"Sets the same random seed (42) in Python, NumPy and PyTorch right before each model trains, so both models get identical randomness.",
+ "train._import_runtime_deps":"Imports torch and Ultralytics' YOLO only at the moment they are needed, with an install hint if missing. That's why --dry-run works without a GPU setup.",
+ "train.build_train_params":"Starts from the training section of config.yaml and replaces any value the user overrode on the command line.",
+ "train.main":"The training entry point. Checks the setup, prints the plan, then trains every model with identical settings and reports where each best.pt landed.",
+ "bench.parse_args":"Defines the command-line options for benchmarking (--config, --models, --device, --skip-cpu-latency, --dry-run).",
+ "bench._import_runtime_deps":"Same lazy import of torch and YOLO as in train_yolo.py. The code is duplicated in both files.",
+ "bench.load_val_ground_truth":"Reads every val label file, converts YOLO's 0–1 boxes back to pixel corners using each image's size, and sorts photos into single-item, multi-class and same-class groups.",
+ "bench.compute_iou_matrix":"Given N predicted boxes and M real boxes, returns an N × M table with the IoU (overlap ÷ union) of every pair, computed with NumPy in one go.",
+ "bench._prf":"Turns TP, FP and FN counts into precision, recall and F1, returning 0 instead of dividing by zero.",
+ "bench.evaluate_conf_threshold":"Scores one confidence threshold: drops weaker boxes, matches the rest to real boxes one-to-one (same class, IoU ≥ 0.50, best overlap first), counts TP / FP / FN overall and on multi-item photos, and returns one sweep row with the balanced score.",
+ "bench.measure_latency":"Times the model one photo at a time (batch 1) after warm-up runs, including file reading and NMS, and returns mean, median and 95th-percentile milliseconds.",
+ "bench.collect_val_predictions":"Runs the model once over all val photos at a very low confidence floor (0.05) and stores every box, so ten thresholds can be scored without predicting again.",
+ "bench.write_markdown_report":"Writes reports/val_benchmark_report.md: split make-up, model table, latency table, the winner and the winner's threshold sweep.",
+ "bench.main":"The benchmark entry point. Locks scoring to val, scores each trained model, times it, sweeps thresholds, picks the winner and exports models/best.pt with its metadata and reports.",
+ "ext.YOLO":"Ultralytics' model class. YOLO('yolo11n.pt') loads a network and its weights from a file.",
+ "ext.train":"Ultralytics model.train(): the actual training loop. Runs epochs, validates after each, keeps best.pt and last.pt, and writes curves into runs/detect/<name>/.",
+ "ext.val":"Ultralytics model.val(): the official scorer. Returns precision, recall, mAP@50 and mAP@50-95 on the chosen split.",
+ "ext.predict":"Ultralytics model.predict(): runs the network on images and returns boxes, classes and confidences after NMS.",
+ "ext.copy2":"Python's shutil.copy2: copies a file and keeps its timestamps. Used to copy the winner to models/best.pt."
+};
+const EXTS = [{id:"ext.YOLO",name:"YOLO",file:"ext"},{id:"ext.train",name:"model.train",file:"ext"},{id:"ext.val",name:"model.val",file:"ext"},{id:"ext.predict",name:"model.predict",file:"ext"},{id:"ext.copy2",name:"shutil.copy2",file:"ext"}];
+
+/* ---------- index ---------- */
+const F = {}; D.funcs.forEach(f=>{ F[f.id]=f; f.tag=f.id.split(".")[0]; });
+EXTS.forEach(e=>F[e.id]=e);
+const OUT={}, IN={};
+D.calls.forEach(c=>{ (OUT[c.frm]=OUT[c.frm]||[]).push(c); (IN[c.to]=IN[c.to]||[]).push(c); });
+const SCOPE = {}; // per file: name -> id
+FILES.forEach(f=>SCOPE[f]={});
+D.funcs.forEach(f=>{ SCOPE[f.file][f.name]=f.id; });
+["train_yolo.py","benchmark_val.py"].forEach(file=>{ Object.entries(SCOPE["utils.py"]).forEach(([n,id])=>{ if(!SCOPE[file][n] && D.src[file].includes(n)) SCOPE[file][n]=id; }); SCOPE[file]["YOLO"]="ext.YOLO"; });
+const fileOf = id => id.startsWith("ext.")?"ext":F[id].file;
+const clsOf = id => id.startsWith("ext.")?"c-ext":FCLS[F[id].file];
+const label = id => id.startsWith("ext.")?F[id].name:F[id].name+"()";
+const fnAt = (file,line)=>D.funcs.find(f=>f.file===file && line>=f.start && line<=f.end);
+// config key usages in python
+const CFGUSE = {};
+Object.keys(D.cfg).forEach(k=>{ CFGUSE[k]=[]; ["utils.py","train_yolo.py","benchmark_val.py"].forEach(file=>{ D.src[file].split("\n").forEach((l,i)=>{ if(l.includes('"'+k+'"')||l.includes("'"+k+"'")) CFGUSE[k].push({file,line:i+1}); }); }); });
+
+/* ---------- state ---------- */
+let mode="explore", curFile="benchmark_val.py", sel={kind:"fn",id:"bench.evaluate_conf_threshold"}, hlLine=null, past=[];
+let traceName="train", traceIdx=0;
+
+/* ---------- tokenizer ---------- */
+const PYTOK=/(#.*$)|(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')|\b(def|return|if|else|elif|for|in|import|from|as|with|not|and|or|None|True|False|raise|try|except|while|lambda|class|is|continue|break|pass|del|yield)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b/g;
+function hlPy(line,file){
+  let out="",last=0;
+  line.replace(PYTOK,(m,com,str,kw,num,id,idx)=>{
+    out+=esc(line.slice(last,idx)); last=idx+m.length;
+    if(com) out+=`<span class="cm">${esc(m)}</span>`;
+    else if(str){ const inner=m.replace(/^f?["']|["']$/g,""); out+= D.cfg[inner]!==undefined ? `<a class="cfg c-config" data-cfg="${inner}">${esc(m)}</a>` : `<span class="s">${esc(m)}</span>`; }
+    else if(kw) out+=`<span class="k">${m}</span>`;
+    else if(num) out+=`<span class="nm">${m}</span>`;
+    else if(id){ const target=SCOPE[file][id];
+      if(target){ const prev=line.slice(0,idx); const isDef=/def\s+$/.test(prev);
+        out+= isDef? `<a class="def ${clsOf(target)}" data-fn="${target}">${m}</a>` : `<a class="ref ${clsOf(target)}" data-fn="${target}">${m}</a>`; }
+      else out+=esc(m); }
+    return m; });
+  return out+esc(line.slice(last));
+}
+function hlYaml(line){
+  const m=line.match(/^(\s*)([a-z_0-9]+)(:)(.*)$/);
+  if(!m) return line.trim().startsWith("#")?`<span class="cm">${esc(line)}</span>`:esc(line);
+  let rest=m[4]; let com=""; const h=rest.indexOf(" #"); if(h>=0){ com=rest.slice(h); rest=rest.slice(0,h); }
+  return `${m[1]}<a class="ykey" data-cfg="${m[2]}">${m[2]}</a>:<span class="s">${esc(rest)}</span>${com?`<span class="cm">${esc(com)}</span>`:""}`;
+}
+
+/* ---------- render code ---------- */
+let renderedFile=null;
+function renderCode(file){
+  if(renderedFile===file) return;
+  renderedFile=file;
+  const lines=D.src[file].split("\n"); const callLines=new Set(D.calls.filter(c=>c.file===file).map(c=>c.line));
+  $("#codebox").innerHTML=`<pre>${lines.map((l,i)=>`<span class="L${callLines.has(i+1)?" call":""}" id="L${i+1}"><i>${i+1}</i>${file==="config.yaml"?hlYaml(l):hlPy(l,file)}</span>`).join("")}</pre>`;
+}
+function paintCode(range, now, extra){
+  document.querySelectorAll("#codebox .L.inr,#codebox .L.hl,#codebox .L.now").forEach(e=>e.classList.remove("inr","hl","now"));
+  if(range) for(let i=range[0];i<=range[1];i++){ const e=document.getElementById("L"+i); if(e) e.classList.add("inr"); }
+  if(extra) for(let i=extra[0];i<=extra[1];i++){ const e=document.getElementById("L"+i); if(e) e.classList.add("hl"); }
+  if(now){ const e=document.getElementById("L"+now); if(e) e.classList.add("now"); }
+}
+function scrollTo(line){ const e=document.getElementById("L"+line); const box=$("#codebox"); if(e) box.scrollTo({top:Math.max(0,e.offsetTop-box.clientHeight*0.28),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
+function codeHead(file,extra){
+  $("#codehead").innerHTML=`<span class="fchip ${FCLS[file]}"><span class="dot"></span>${file}</span><span class="path">Food_calorie_model/Modeling/${file}</span><span class="hint">${esc(extra||ROLE[file])}</span>`;
+}
+
+/* ---------- outline (left) ---------- */
+function renderOutline(){
+  $("#left").innerHTML = FILES.map(file=>{
+    const fns=D.funcs.filter(f=>f.file===file);
+    return `<div class="file ${FCLS[file]}"><button data-file="${file}" aria-current="${curFile===file}"><span style="display:flex;gap:8px;align-items:center"><span class="dot"></span>${file}</span><span class="ln">${D.src[file].split("\n").length} lines</span></button>
+    ${fns.length?`<ul class="fns">${fns.map(f=>`<li><button data-fn="${f.id}" aria-current="${sel.kind==="fn"&&sel.id===f.id}">${f.name}<span>${f.start}</span></button></li>`).join("")}</ul>`:""}</div>`;
+  }).join("") + `<div class="legend"><b>How to read it</b><span>Underlined names are links. Colour tells you which file a function lives in.</span><span>Bold line numbers mark lines that call another function.</span><span>Plum strings like <code>"epochs"</code> jump to the setting in config.yaml.</span></div>`;
+}
+
+/* ---------- ego graph ---------- */
+function egoSVG(id){
+  const callers=[...new Set((IN[id]||[]).map(c=>c.frm))];
+  const calleesAll=OUT[id]||[]; const callees=[...new Set(calleesAll.map(c=>c.to))];
+  const W=360, RH=30, rows=Math.max(callers.length,callees.length,1), H=Math.max(110,rows*RH+40);
+  const cx=W/2, cy=H/2, bw=118;
+  const yL=i=>H/2+(i-(callers.length-1)/2)*RH, yR=i=>H/2+(i-(callees.length-1)/2)*RH;
+  const node=(nid,x,y,me)=>`<g class="n ${clsOf(nid)}${me?" me":""}" data-fn="${nid}" tabindex="0" role="button" aria-label="${esc(label(nid))}"><rect x="${x-bw/2}" y="${y-11}" width="${bw}" height="22" rx="5"/><text x="${x}" y="${y+4}" text-anchor="middle">${esc(trunc(label(nid),17))}</text></g>`;
+  let g="";
+  callers.forEach((c,i)=>{ g+=`<path class="e" d="M${bw/2+6},${yL(i)} C${cx-60},${yL(i)} ${cx-90},${cy} ${cx-bw/2},${cy}"/>`; });
+  callees.forEach((c,i)=>{ const n=calleesAll.filter(x=>x.to===c).length; g+=`<path class="e" d="M${cx+bw/2},${cy} C${cx+90},${cy} ${cx+60},${yR(i)} ${W-bw/2-6},${yR(i)}"/>${n>1?`<text class="lbl" x="${W-bw-12}" y="${yR(i)-4}" text-anchor="end">×${n}</text>`:""}`; });
+  callers.forEach((c,i)=>g+=node(c,bw/2+4,yL(i)));
+  callees.forEach((c,i)=>g+=node(c,W-bw/2-4,yR(i)));
+  g+=node(id,cx,cy,true);
+  if(!callers.length) g+=`<text class="lbl" x="${bw/2+4}" y="${cy+4}" text-anchor="middle">${id.endsWith(".main")?"run from the terminal":"no callers"}</text>`;
+  if(!callees.length) g+=`<text class="lbl" x="${W-bw/2-4}" y="${cy+4}" text-anchor="middle">calls nothing here</text>`;
+  return `<svg class="ego" viewBox="0 0 ${W} ${H}" role="img" aria-label="Callers on the left, callees on the right">${g}</svg>`;
+}
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s;
+
+/* ---------- inspector (right) ---------- */
+function siteBtn(c,dir){ const other=dir==="in"?c.frm:c.to; return `<button class="site ${clsOf(other)}" data-goto="${c.file}:${c.line}" data-fn2="${dir==="in"?c.frm:""}"><code>${esc(label(other))}</code><span>${dir==="in"?"calls it":"called"}</span><span class="where">${c.file} L${c.line}</span></button>`; }
+function renderInspectorFn(id){
+  const f=F[id]; const ext=id.startsWith("ext.");
+  let h=`<div class="ins ${clsOf(id)}">`;
+  h+=`<div class="meta"><span class="fchip ${clsOf(id)}"><span class="dot"></span>${ext?"Ultralytics / Python":f.file}</span>${ext?"":`<span>lines ${f.start}–${f.end}</span>`}</div>`;
+  h+=`<h2>${esc(label(id))}</h2>`;
+  if(!ext){ h+=`<div class="sig"><span class="k">def</span> ${f.name}(${f.args.map(([a,t])=>`<span class="a">${a}</span>${t?`<span class="t">: ${esc(t)}</span>`:""}`).join(", ")})${f.ret?`<span class="t"> -> ${esc(f.ret)}</span>`:""}</div>`; }
+  h+=`<p>${esc(PLAIN[id]||f.doc||"")}</p>`;
+  if(!ext && f.doc) h+=`<p class="hint">Docstring: “${esc(f.doc)}”</p>`;
+  h+=`<div class="box"><h3>Who calls it, and who it calls</h3>${egoSVG(id)}</div>`;
+  const ins=IN[id]||[], outs=OUT[id]||[];
+  h+=`<div class="box"><h3>Called from ${ins.length?`(${ins.length} place${ins.length>1?"s":""})`:""}</h3>${ins.length?`<div class="sites">${ins.map(c=>siteBtn(c,"in")).join("")}</div>`:`<p class="empty">${id.endsWith(".main")?"Nothing. Python runs it from the last line of the file when you type python Modeling/"+f.file:"No calls found in Step 4 files."}</p>`}</div>`;
+  if(!ext) h+=`<div class="box"><h3>Calls ${outs.length?`(${outs.length})`:""}</h3>${outs.length?`<div class="sites">${outs.map(c=>siteBtn(c,"out")).join("")}</div>`:`<p class="empty">Uses only Python built-ins and libraries.</p>`}</div>`;
+  const cfgs=Object.keys(D.cfg).filter(k=>!ext && CFGUSE[k].some(u=>u.file===f.file&&u.line>=f.start&&u.line<=f.end));
+  if(cfgs.length) h+=`<div class="box"><h3>Settings it reads</h3><div class="sites">${cfgs.map(k=>`<button class="site c-config" data-cfg="${k}"><code>${k}</code><span class="where">config.yaml L${D.cfg[k]}</span></button>`).join("")}</div></div>`;
+  h+=`</div>`;
+  $("#right").innerHTML=h;
+}
+function renderInspectorCfg(k){
+  const line=D.cfg[k]; const raw=D.src["config.yaml"].split("\n")[line-1];
+  const uses=CFGUSE[k];
+  let h=`<div class="ins c-config"><div class="meta"><span class="fchip c-config"><span class="dot"></span>config.yaml</span><span>line ${line}</span></div><h2>${k}</h2><div class="sig">${esc(raw.trim())}</div>`;
+  h+=`<p>${esc(CFGTEXT[k]||"A setting in config.yaml.")}</p>`;
+  h+=`<div class="box"><h3>Read in ${uses.length} place${uses.length===1?"":"s"}</h3>${uses.length?`<div class="sites">${uses.map(u=>{ const fn=fnAt(u.file,u.line); return `<button class="site ${FCLS[u.file]}" data-goto="${u.file}:${u.line}"><code>${fn?fn.name+"()":"module"}</code><span class="where">${u.file} L${u.line}</span></button>`; }).join("")}</div>`:`<p class="empty">Not read by name. It's a section, or read through its parent (for example the whole models section goes to resolve_model_specs).</p>`}</div></div>`;
+  $("#right").innerHTML=h;
+}
+const CFGTEXT={paths:"Where things live, relative to Food_calorie_model/.",data_yaml:"The YOLO dataset description (folders and 28 class names).",runs_dir:"Where Ultralytics writes each training run.",models_export_dir:"Where the winning best.pt is copied.",reports_dir:"Where the CSV and Markdown report go.",models:"Each run tag and the COCO-pretrained weights it starts from.",yolov8n:"Run tag yolov8n starts from yolov8n.pt.",yolo11n:"Run tag yolo11n starts from yolo11n.pt.",training:"Settings shared by both models, so the comparison is fair.",imgsz:"Photos are resized to 640 px before the network sees them.",epochs:"At most 80 full passes over the 3,576 training photos.",patience:"Stop if validation hasn't improved for 15 epochs.",batch:"16 photos per weight update.",seed:"Fixed randomness so both models get the same shuffles and flips.",deterministic:"Use repeatable GPU algorithms.",workers:"CPU processes preparing batches.",device:"null means: GPU if available, else CPU (resolve_device decides).",optimizer:"AdamW updates the weights.",lr0:"Starting learning rate.",cos_lr:"Learning rate shrinks along a cosine curve.",fliplr:"Half the training photos are mirrored.",scale:"Random zoom between 50% and 150%.",hsv_h:"Small hue shift.",hsv_s:"Saturation shift up to 70%.",hsv_v:"Brightness shift up to 40%.",benchmark:"Settings for scoring on the validation split.",split:"Must be val. Anything else stops benchmark_val.py, protecting the test set.",iou_match_threshold:"A prediction is correct if IoU ≥ 0.50 with a real box of the same class.",predict_iou:"NMS: overlapping predicted boxes above 0.70 IoU are merged into one.",conf_thresholds:"The ten confidence cut-offs scored in the sweep.",latency_warmup:"Untimed runs before timing starts.",latency_gpu_images:"Photos timed on the GPU.",latency_cpu_images:"Photos timed on the CPU.",latency_target_ms:"The 100 ms speed limit from the plan."};
+
+/* ---------- explore ---------- */
+function goFn(id,opts={}){
+  if(!opts.noPush) pushPast();
+  sel={kind:"fn",id}; if(mode!=="explore"){ setMode("explore",true); restoreMid(); }
+  if(id.startsWith("ext.")){ renderInspectorFn(id); renderOutline(); return; }
+  const f=F[id]; curFile=f.file; renderCode(curFile); codeHead(curFile);
+  paintCode([f.start,f.end], opts.line||null, null); scrollTo(opts.line||f.start);
+  renderOutline(); renderInspectorFn(id);
+}
+function goCfg(k,opts={}){
+  if(!opts.noPush) pushPast();
+  sel={kind:"cfg",id:k}; if(mode!=="explore") setMode("explore",true);
+  curFile="config.yaml"; renderCode(curFile); codeHead(curFile); paintCode(null,D.cfg[k],null); scrollTo(D.cfg[k]); renderOutline(); renderInspectorCfg(k);
+}
+function goFile(file){ pushPast(); curFile=file; const first=D.funcs.find(f=>f.file===file); if(first){ goFn(first.id,{noPush:true}); } else { sel={kind:"file"}; renderCode(file); codeHead(file); paintCode(null,null,null); $("#codebox").scrollTop=0; renderOutline(); $("#right").innerHTML=`<div class="ins c-config"><h2>config.yaml</h2><p>Every Step 4 setting. Click a plum key to see what it means and every line of Python that reads it.</p></div>`; } }
+function goLine(file,line,fnHint){ pushPast(); const fn=fnHint||fnAt(file,line); if(fn){ goFn(typeof fn==="string"?fn:fn.id,{noPush:true,line}); } }
+function pushPast(){ if(mode!=="explore") return; past.push({sel:{...sel},file:curFile,scroll:$("#codebox").scrollTop}); if(past.length>40) past.shift(); $("#back").disabled=false; }
+$("#back").addEventListener("click",()=>{ const p=past.pop(); if(!p) return; $("#back").disabled=!past.length;
+  if(mode!=="explore") setMode("explore",true);
+  if(p.sel.kind==="fn") goFn(p.sel.id,{noPush:true}); else if(p.sel.kind==="cfg") goCfg(p.sel.id,{noPush:true}); else { curFile=p.file; renderCode(p.file); codeHead(p.file); renderOutline(); }
+  });
+
+/* ---------- trace ---------- */
+const T=(file,a,b,fn,stack,text,now)=>({file,a,b,fn,stack,text,now:now||a});
+const TRACES={
+ train:{title:"python Modeling/train_yolo.py",steps:[
+  T("train_yolo.py",198,199,"train.main",["train.main"],"Python reads the whole file, then the last two lines call main(). Everything starts here."),
+  T("train_yolo.py",105,105,"train.parse_args",["train.main"],"main() first reads what you typed on the command line."),
+  T("train_yolo.py",30,62,"train.parse_args",["train.main","train.parse_args"],"parse_args() lists the options (--config, --data, --models, --dry-run, overrides) and returns them as args.",35),
+  T("train_yolo.py",106,107,"utils.load_config",["train.main"],"Load config.yaml into cfg. paths_cfg is just the paths section."),
+  T("utils.py",15,24,"utils.load_config",["train.main","utils.load_config"],"load_config() opens the YAML file and checks it's a dictionary.",20),
+  T("train_yolo.py",109,112,"utils.inspect_dataset",["train.main"],"Work out where data.yaml is (resolve_repo_path) and inspect the dataset."),
+  T("utils.py",55,116,"utils.inspect_dataset",["train.main","utils.inspect_dataset"],"inspect_dataset() reads data.yaml and fixes its root folder, then checks that images/train and images/val exist.",67),
+  T("utils.py",90,94,"utils.inspect_dataset",["train.main","utils.inspect_dataset"],"It asks two small helpers for the label folders and the image lists.",90),
+  T("utils.py",42,52,"utils._infer_label_dir",["train.main","utils.inspect_dataset","utils._infer_label_dir"],"_infer_label_dir() turns images/train into labels/train.",46),
+  T("utils.py",35,39,"utils._list_images",["train.main","utils.inspect_dataset","utils._list_images"],"_list_images() returns 3,576 sorted train images (and 547 for val).",37),
+  T("utils.py",101,116,"utils.inspect_dataset",["train.main","utils.inspect_dataset"],"Everything goes back to main() as one dictionary: counts, folders, class names, nc = 28.",101),
+  T("train_yolo.py",113,115,"utils.resolve_model_specs",["train.main"],"Resolve the runs folder, the list of models, and the merged training settings."),
+  T("utils.py",128,144,"utils.resolve_model_specs",["train.main","utils.resolve_model_specs"],"resolve_model_specs() returns [('yolov8n','yolov8n.pt'), ('yolo11n','yolo11n.pt')] unless --models says otherwise."),
+  T("train_yolo.py",89,100,"train.build_train_params",["train.main","train.build_train_params"],"build_train_params() copies the training section and applies command-line overrides."),
+  T("train_yolo.py",117,130,"train.main",["train.main"],"Print the plan: dataset, settings, and where each best.pt will be written."),
+  T("train_yolo.py",132,134,"train.main",["train.main"],"With --dry-run the script stops here. Nothing has been written."),
+  T("train_yolo.py",136,142,"train.main",["train.main"],"Import torch and YOLO, choose the device, and write runs/resolved_data.yaml."),
+  T("utils.py",147,153,"utils.resolve_device",["train.main","utils.resolve_device"],"resolve_device(): device is null in config, CUDA works, so '0' (the RTX 4060)."),
+  T("utils.py",119,125,"utils.write_resolved_data_yaml",["train.main","utils.write_resolved_data_yaml"],"write_resolved_data_yaml() saves data.yaml with an absolute path."),
+  T("train_yolo.py",145,148,"train._reset_seeds",["train.main"],"Loop over the models. Before each one, reset every random seed to 42."),
+  T("train_yolo.py",65,73,"train._reset_seeds",["train.main","train._reset_seeds"],"_reset_seeds() seeds random, NumPy and PyTorch (CPU and GPU)."),
+  T("train_yolo.py",150,174,"ext.train",["train.main","ext.train"],"Load the COCO weights and hand every setting to Ultralytics. Training runs here: up to 80 epochs, about 25 minutes per model.",152),
+  T("train_yolo.py",175,188,"train.main",["train.main"],"Note the time, remember where best.pt is, free GPU memory, then loop to the next model."),
+  T("train_yolo.py",190,195,"train.main",["train.main"],"Print one summary line per model. Done.")]},
+ bench:{title:"python Modeling/benchmark_val.py",steps:[
+  T("benchmark_val.py",650,651,"bench.main",["bench.main"],"The last lines call main()."),
+  T("benchmark_val.py",429,436,"bench.main",["bench.main"],"Read the command line and config. If benchmark.split isn't 'val', stop: the test set stays untouched.",432),
+  T("benchmark_val.py",440,447,"utils.inspect_dataset",["bench.main"],"Same helpers as training: inspect the dataset, resolve output folders, list models.",443),
+  T("benchmark_val.py",449,451,"bench.load_val_ground_truth",["bench.main"],"Load every real val box."),
+  T("benchmark_val.py",84,133,"bench.load_val_ground_truth",["bench.main","bench.load_val_ground_truth"],"Labels are converted back to pixel corners and photos sorted into single (427), multi-class (69) and same-class (51)."),
+  T("benchmark_val.py",462,478,"bench.main",["bench.main"],"Find runs/detect/<model>_vfn28/weights/best.pt for each model; skip missing ones."),
+  T("benchmark_val.py",479,490,"bench.main",["bench.main"],"Import, pick the device, write the resolved data.yaml and read scoring settings. The prediction floor becomes 0.05.",490),
+  T("benchmark_val.py",495,511,"ext.val",["bench.main","ext.val"],"For each model: load best.pt and run Ultralytics' official val() on the val split for precision, recall and mAP.",498),
+  T("benchmark_val.py",512,535,"bench.measure_latency",["bench.main"],"Time the model on the GPU, then on the CPU.",515),
+  T("benchmark_val.py",261,300,"bench.measure_latency",["bench.main","bench.measure_latency"],"measure_latency(): 10 untimed warm-ups, then one photo at a time; returns mean, median and p95."),
+  T("benchmark_val.py",537,545,"bench.collect_val_predictions",["bench.main"],"Predict every val photo once at confidence 0.05.",537),
+  T("benchmark_val.py",303,342,"bench.collect_val_predictions",["bench.main","bench.collect_val_predictions"],"Boxes, classes and scores are stored per image, ready to be filtered at any threshold."),
+  T("benchmark_val.py",547,552,"bench.evaluate_conf_threshold",["bench.main"],"Score each of the ten thresholds 0.15 … 0.60.",548),
+  T("benchmark_val.py",165,198,"bench.evaluate_conf_threshold",["bench.main","bench.evaluate_conf_threshold"],"Inside: keep boxes ≥ the threshold, then for each image..."),
+  T("benchmark_val.py",136,154,"bench.compute_iou_matrix",["bench.main","bench.evaluate_conf_threshold","bench.compute_iou_matrix"],"compute_iou_matrix() gives the IoU of every predicted box with every real box.",199),
+  T("benchmark_val.py",200,233,"bench.evaluate_conf_threshold",["bench.main","bench.evaluate_conf_threshold"],"Greedy one-to-one matching: best IoU first, same class, IoU ≥ 0.50. Unmatched predictions are FP, unmatched truths FN."),
+  T("benchmark_val.py",157,162,"bench._prf",["bench.main","bench.evaluate_conf_threshold","bench._prf"],"_prf() turns counts into precision, recall and F1 (called four times: all, multi-item, multi-class, same-class).",234),
+  T("benchmark_val.py",240,258,"bench.evaluate_conf_threshold",["bench.main","bench.evaluate_conf_threshold"],"balanced_score = ½ F1 + ½ multi-item F1. One sweep row goes back to main().",240),
+  T("benchmark_val.py",553,573,"bench.main",["bench.main"],"Best threshold = highest balanced score, ties to fewer wrong boxes. YOLO11n: 0.25. YOLOv8n: 0.30."),
+  T("benchmark_val.py",574,578,"bench.main",["bench.main"],"Winner = highest mAP@50-95, then mAP@50, then faster. YOLO11n wins with 0.4753."),
+  T("benchmark_val.py",579,606,"ext.copy2",["bench.main","ext.copy2"],"Copy the winner to models/best.pt and write model_meta.json.",581),
+  T("benchmark_val.py",607,629,"bench.main",["bench.main"],"Save all 20 sweep rows to reports/val_conf_sweep.csv."),
+  T("benchmark_val.py",631,640,"bench.write_markdown_report",["bench.main"],"Write the Markdown report."),
+  T("benchmark_val.py",345,424,"bench.write_markdown_report",["bench.main","bench.write_markdown_report"],"write_markdown_report() builds the tables line by line and saves val_benchmark_report.md."),
+  T("benchmark_val.py",642,647,"bench.main",["bench.main"],"Print where everything was saved. Done.")]}
+};
+function renderTrace(){
+  const tr=TRACES[traceName], s=tr.steps[traceIdx];
+  curFile=s.file; renderCode(s.file); codeHead(s.file,"Trace: "+tr.title);
+  const f=F[s.fn]; const range = f&&!s.fn.startsWith("ext.")&&f.file===s.file ? [f.start,f.end] : fnAt(s.file,s.a)?[fnAt(s.file,s.a).start,fnAt(s.file,s.a).end]:null;
+  paintCode(range,s.now,[s.a,s.b]); scrollTo(s.now);
+  $("#left").innerHTML=`<div class="trace"><div class="pick" role="group" aria-label="Which run">${Object.entries(TRACES).map(([k,t])=>`<button data-trace="${k}" aria-pressed="${k===traceName}">${k==="train"?"Training run":"Benchmark run"}</button>`).join("")}</div>
+   <code class="hint">${esc(tr.title)}</code>
+   <ol class="tsteps">${tr.steps.map((st,i)=>`<li><button data-ti="${i}" aria-current="${i===traceIdx}" class="depth${Math.min(2,st.stack.length-1)}"><span class="n">${i+1}</span><span>${esc(label(st.fn))}</span></button></li>`).join("")}</ol></div>`;
+  const cur=$("#left").querySelector('[aria-current="true"]'); if(cur) cur.scrollIntoView({block:"nearest"});
+  $("#right").innerHTML=`<div class="ins"><div class="player"><button id="tprev" ${traceIdx===0?"disabled":""}>Previous</button><button id="tnext" class="primary" ${traceIdx===tr.steps.length-1?"disabled":""}>Next step</button><span class="hint">Step ${traceIdx+1} of ${tr.steps.length}, or use ← →</span></div>
+   <div class="prog"><i style="width:${(traceIdx+1)/tr.steps.length*100}%"></i></div>
+   <div class="meta"><span class="fchip ${FCLS[s.file]}"><span class="dot"></span>${s.file}</span><span>lines ${s.a}–${s.b}</span></div>
+   <p style="font-size:1.05rem">${esc(s.text)}</p>
+   <div class="box"><h3>Call stack (top is running now)</h3><div class="stack">${s.stack.map((id,i)=>`<button class="frame ${clsOf(id)}${i===s.stack.length-1?" top":""}" data-fn="${id}">${esc(label(id))}<span>${id.startsWith("ext.")?"Ultralytics":F[id].file}</span></button>`).join("")}</div></div>
+   <div class="box"><h3>About ${esc(label(s.fn))}</h3><p>${esc(PLAIN[s.fn]||"")}</p></div>
+   <p class="hint">Click any frame or underlined name to explore it freely; switch back to Trace to continue.</p></div>`;
+}
+document.addEventListener("keydown",e=>{ if(mode!=="trace"||e.target.closest("input,textarea")) return; const n=TRACES[traceName].steps.length;
+  if(e.key==="ArrowRight"&&traceIdx<n-1){traceIdx++;renderTrace();e.preventDefault();} if(e.key==="ArrowLeft"&&traceIdx>0){traceIdx--;renderTrace();e.preventDefault();} });
+
+/* ---------- map ---------- */
+let mapSel=null;
+function renderMap(){
+  $("#left").innerHTML=`<div class="legend" style="border-top:0;margin-top:0"><b>The whole Step 4 call map</b><span>Every function, coloured by file. Ultralytics calls sit at the bottom of the middle column.</span><span>Click a box to highlight what it calls (solid) and what calls it (dashed). Click it again to open it in Explore.</span></div>`;
+  const cols=[{file:"train_yolo.py",x:30,ids:D.funcs.filter(f=>f.file==="train_yolo.py").map(f=>f.id)},
+              {file:"utils.py",x:380,ids:D.funcs.filter(f=>f.file==="utils.py").map(f=>f.id).concat(EXTS.map(e=>e.id))},
+              {file:"benchmark_val.py",x:730,ids:D.funcs.filter(f=>f.file==="benchmark_val.py").map(f=>f.id)}];
+  const BW=230,BH=28,G=12,TOP=60,P={};
+  cols.forEach((c,ci)=>c.ids.forEach((id,i)=>{ P[id]={x:c.x,y:TOP+i*(BH+G)+(id.startsWith("ext.")?26:0),c:ci}; }));
+  const H=TOP+14*(BH+G)+40, W=990;
+  const edges=[...new Set(D.calls.map(c=>c.frm+">"+c.to))].map(s=>s.split(">"));
+  const path=(a,b)=>{ const A=P[a],B=P[b], ay=A.y+BH/2, by=B.y+BH/2;
+    if(A.c===B.c){ const left=A.c===0, x=left?A.x:A.x+BW, k=left?-40:40; return `M${x},${ay} C${x+k},${ay} ${x+k},${by} ${x},${by}`; }
+    const ax=A.c<B.c?A.x+BW:A.x, bx=A.c<B.c?B.x:B.x+BW, m=(ax+bx)/2; return `M${ax},${ay} C${m},${ay} ${m},${by} ${bx},${by}`; };
+  const near=new Set(mapSel?[mapSel]:[]);
+  edges.forEach(([a,b])=>{ if(a===mapSel) near.add(b); if(b===mapSel) near.add(a); });
+  let g=cols.map(c=>`<text class="col" x="${c.x+BW/2}" y="28" text-anchor="middle">${c.file}</text>`).join("");
+  g+=`<text class="col" x="${380+BW/2}" y="${P["ext.YOLO"].y-10}" text-anchor="middle">Ultralytics and shutil</text>`;
+  g+=edges.map(([a,b])=>`<path class="e${mapSel?(a===mapSel?" out":b===mapSel?" in":" dim"):""}" d="${path(a,b)}"/>`).join("");
+  g+=Object.entries(P).map(([id,p])=>`<g class="n ${clsOf(id)}${mapSel?(id===mapSel?" on":near.has(id)?"":" dim"):""}" data-map="${id}" tabindex="0" role="button" aria-label="${esc(label(id))}"><rect x="${p.x}" y="${p.y}" width="${BW}" height="${BH}" rx="6"/><text x="${p.x+10}" y="${p.y+18}">${esc(label(id))}</text>${id.startsWith("ext.")?"":`<text x="${p.x+BW-8}" y="${p.y+18}" text-anchor="end" style="opacity:.6;font-weight:400">${F[id].start}</text>`}</g>`).join("");
+  $("#mid").innerHTML=`<div class="codehead"><span class="hint">${mapSel?`Showing links for ${esc(label(mapSel))}. Click it again to open the code.`:"Click a function to light up its links."}</span></div><div class="mapwrap"><svg class="map" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Call map">${g}</svg></div>`;
+  if(mapSel) renderInspectorFn(mapSel); else $("#right").innerHTML=`<div class="ins"><h2>Map</h2><p>Both scripts call the same helpers in utils.py. train_yolo.py hands the real work to Ultralytics' model.train(); benchmark_val.py uses model.val() and model.predict(), plus its own scoring functions.</p></div>`;
+}
+
+/* ---------- modes ---------- */
+function restoreMid(){ if(!$("#codebox")){ $("#mid").innerHTML=`<div class="codehead" id="codehead"></div><div class="codebox" id="codebox" tabindex="0" aria-label="Source code"></div>`; renderedFile=null; } }
+function setMode(m,silent){
+  mode=m; document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
+  $("#hint").textContent = m==="trace"?"Follow main() line by line":m==="map"?"Every function and how they connect":"Click any underlined name to jump to it";
+  if(m==="map"){ renderMap(); return; }
+  restoreMid();
+  if(m==="trace"){ renderTrace(); return; }
+  if(!silent){ renderOutline(); if(sel.kind==="cfg") goCfg(sel.id,{noPush:true}); else goFn(sel.kind==="fn"?sel.id:"bench.main",{noPush:true}); }
+}
+document.querySelector(".modes").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setMode(b.dataset.mode); });
+
+/* ---------- global click routing ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-trace]"); if(t){ traceName=t.dataset.trace; traceIdx=0; renderTrace(); return; }
+  const ti=e.target.closest("[data-ti]"); if(ti){ traceIdx=+ti.dataset.ti; renderTrace(); return; }
+  if(e.target.closest("#tnext")){ traceIdx++; renderTrace(); return; }
+  if(e.target.closest("#tprev")){ traceIdx--; renderTrace(); return; }
+  const mp=e.target.closest("[data-map]"); if(mp){ const id=mp.dataset.map; if(mapSel===id && !id.startsWith("ext.")){ setMode("explore",true); restoreMid(); goFn(id); } else { mapSel=id; renderMap(); } return; }
+  const gl=e.target.closest("[data-goto]"); if(gl){ const [file,line]=gl.dataset.goto.split(":"); if(mode!=="explore"){ setMode("explore",true); restoreMid(); } goLine(file,+line,gl.dataset.fn2||null); return; }
+  const fl=e.target.closest("[data-file]"); if(fl){ goFile(fl.dataset.file); return; }
+  const cf=e.target.closest("[data-cfg]"); if(cf){ if(mode!=="explore"){ setMode("explore",true); restoreMid(); } goCfg(cf.dataset.cfg); return; }
+  const fn=e.target.closest("[data-fn]"); if(fn){ if(mode==="map"){ mapSel=fn.dataset.fn; renderMap(); return; } if(mode!=="explore"){ setMode("explore",true); restoreMid(); } goFn(fn.dataset.fn); return; }
+});
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("g[role=button]")){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click",{bubbles:true})); } });
+
+/* ---------- hover tooltip ---------- */
+const tip=$("#tip");
+document.addEventListener("mouseover",e=>{ const a=e.target.closest("a.ref,a.cfg,a.ykey"); if(!a){ tip.hidden=true; return; }
+  if(a.dataset.fn){ const id=a.dataset.fn; tip.innerHTML=`<b>${esc(label(id))}</b> in ${id.startsWith("ext.")?"Ultralytics":F[id].file}<br>${esc((PLAIN[id]||"").split(". ")[0])}.`; }
+  else { const k=a.dataset.cfg; tip.innerHTML=`<b>${k}</b> in config.yaml<br>${esc(CFGTEXT[k]||"")}`; }
+  const r=a.getBoundingClientRect(); tip.hidden=false; tip.style.left=Math.min(innerWidth-330,r.left)+"px"; tip.style.top=(r.bottom+6)+"px"; });
+document.addEventListener("scroll",()=>{tip.hidden=true;},true);
+
+/* ---------- boot ---------- */
+renderCode(curFile); renderOutline(); goFn("bench.evaluate_conf_threshold",{noPush:true});
+</script>

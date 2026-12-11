@@ -1,0 +1,875 @@
+<title>VFN Calorie Pipeline Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky top bar with view tabs; main view on the left, a sticky "inspector" on the right that explains whatever you click. */
+:root{
+  --bg:#f5f7f4; --surface:#ffffff; --sunk:#eaeee8; --line:#d5dcd3;
+  --ink:#17211c; --muted:#56635b; --accent:#0d7462; --accent-soft:#d9efe9;
+  --warn:#a86a00; --warn-soft:#fbefd6; --plan:#5a54b8; --plan-soft:#e7e5fa;
+  --done:#2f7d32; --done-soft:#e1f1e1; --bad:#b4362b; --bad-soft:#fbe3e0;
+  --edge:#9aa79f;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --sunk:#202a24; --line:#2f3b34;
+  --ink:#e6ede8; --muted:#9aaba1; --accent:#4cc3a8; --accent-soft:#163a32;
+  --warn:#e3a43a; --warn-soft:#3a2d12; --plan:#a39cf0; --plan-soft:#2a2750;
+  --done:#7bc67e; --done-soft:#1d3320; --bad:#f08a7f; --bad-soft:#3d1f1c;
+  --edge:#5d6d64; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --sunk:#202a24; --line:#2f3b34;
+  --ink:#e6ede8; --muted:#9aaba1; --accent:#4cc3a8; --accent-soft:#163a32;
+  --warn:#e3a43a; --warn-soft:#3a2d12; --plan:#a39cf0; --plan-soft:#2a2750;
+  --done:#7bc67e; --done-soft:#1d3320; --bad:#f08a7f; --bad-soft:#3d1f1c;
+  --edge:#5d6d64; color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--sunk);padding:1px 5px;border-radius:4px}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1320px;margin:0 auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{display:flex;flex-direction:column;gap:0;min-width:0}
+.brand h1{font-size:1.25rem}
+.brand span{font-size:.8rem;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.tab{border:1px solid transparent;background:none;padding:6px 11px;border-radius:999px;cursor:pointer;font-weight:500;color:var(--muted)}
+.tab:hover{color:var(--ink);background:var(--sunk)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+.search{position:relative;flex:0 1 260px;min-width:0}
+.search input{width:100%;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:340px;overflow:auto;z-index:6}
+.results button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;padding:8px 10px;cursor:pointer;align-items:baseline}
+.results button:hover,.results button:focus-visible{background:var(--sunk)}
+
+.wrap{max-width:1320px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
+@media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.view{min-width:0}
+.view-head{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;max-width:68ch}
+.view-head h2{font-size:1.6rem}
+.view-head p{margin:0;color:var(--muted)}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.k-step{background:var(--accent-soft);color:var(--accent)}
+.k-folder{background:var(--warn-soft);color:var(--warn)}
+.k-file{background:var(--sunk);color:var(--muted)}
+.k-function{background:var(--accent-soft);color:var(--accent)}
+.k-artifact{background:var(--sunk);color:var(--ink)}
+.k-term{background:var(--plan-soft);color:var(--plan)}
+.s-done{background:var(--done-soft);color:var(--done)}
+.s-next{background:var(--warn-soft);color:var(--warn)}
+.s-planned{background:var(--plan-soft);color:var(--plan)}
+
+/* inspector */
+.inspector{position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);background:var(--surface);border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 100px);overflow:auto;min-width:0}
+@media (max-width:980px){.inspector{position:static;max-height:none}}
+.ins-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.ins-head h3{font-size:1.25rem;word-break:break-word}
+.ins-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ins-path{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);word-break:break-all}
+.ins-body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.ins-body p{margin:0}
+.ins-sec h4{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600}
+.ins-sec ul,.ins-sec ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.example{background:var(--sunk);border-radius:8px;padding:10px 12px;font-size:.92rem}
+.example b{font-family:var(--f-display)}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.link{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:3px 8px;cursor:pointer;font-size:.84rem;display:inline-flex;gap:6px;align-items:center;max-width:100%;text-align:left}
+.link:hover{border-color:var(--accent);color:var(--accent)}
+.link .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.d-step{background:var(--accent)} .d-folder{background:var(--warn)} .d-file{background:var(--muted)} .d-function{background:var(--accent)} .d-artifact{background:var(--ink)} .d-term{background:var(--plan)}
+.ins-empty{padding:22px 18px;color:var(--muted)}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;font-size:.78rem;color:var(--muted)}
+.crumbs button{background:none;border:0;padding:0;cursor:pointer;color:var(--accent);font-size:.78rem}
+
+/* pipeline */
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.step{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 14px;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-width:0}
+.step:hover{border-color:var(--accent)}
+.step.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.step-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.step-n{font-family:var(--f-display);font-size:2rem;line-height:1;color:var(--accent)}
+.step h3{font-size:1.05rem}
+.step p{margin:0;color:var(--muted);font-size:.9rem}
+.step .outs{display:flex;flex-wrap:wrap;gap:4px}
+.step .outs code{font-size:.72rem}
+.progress{display:flex;gap:4px;margin:4px 0 18px}
+.progress i{flex:1;height:8px;border-radius:4px;background:var(--sunk)}
+.progress i.done{background:var(--done)} .progress i.next{background:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.84rem;color:var(--muted);margin-bottom:8px}
+.callout{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px;margin-top:18px;max-width:80ch}
+.callout h3{font-size:1rem;margin-bottom:6px}
+.callout p{margin:0 0 6px}
+
+/* tree */
+.tree{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 6px;font-family:var(--f-mono);font-size:.88rem;overflow-x:auto}
+.tree ul{list-style:none;margin:0;padding-left:20px;border-left:1px dashed var(--line)}
+.tree>ul{border-left:0;padding-left:4px}
+.tree li{margin:1px 0}
+.tnode{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:3px 8px;border-radius:6px;cursor:pointer;text-align:left;white-space:nowrap}
+.tnode:hover{background:var(--sunk)}
+.tnode.sel{background:var(--accent-soft);color:var(--accent)}
+.tnode .note{font-family:var(--f-body);font-size:.78rem;color:var(--muted)}
+.tnode.planned{color:var(--plan)}
+.tnode.outside{opacity:.8}
+.ico{width:14px;display:inline-block;text-align:center}
+
+/* graphs */
+.graph-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto;padding:6px}
+svg text{font-family:var(--f-mono)}
+.g-node{cursor:pointer}
+.g-node rect{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.g-node text{fill:var(--ink);font-size:12px}
+.g-node.main rect{fill:var(--accent-soft);stroke:var(--accent)}
+.g-node.planned rect{fill:var(--plan-soft);stroke:var(--plan);stroke-dasharray:4 3}
+.g-node.data rect{fill:var(--warn-soft);stroke:var(--warn)}
+.g-node:hover rect{stroke:var(--accent);stroke-width:2}
+.g-node.sel rect{stroke:var(--accent);stroke-width:2.5}
+.g-node.dim{opacity:.28}
+.g-edge{fill:none;stroke:var(--edge);stroke-width:1.2}
+.g-edge.hot{stroke:var(--accent);stroke-width:2.2}
+.g-edge.in{stroke:var(--warn);stroke-width:2.2}
+.g-edge.dim{opacity:.15}
+.g-col{fill:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em}
+.g-sub{fill:var(--muted);font-size:11px}
+.edge-key{display:flex;flex-wrap:wrap;gap:14px;font-size:.84rem;color:var(--muted);margin:10px 2px 0}
+.edge-key span::before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--k)}
+
+/* lab */
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:720px){.lab{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h3{font-size:1.05rem}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:500;font-size:.92rem}
+.ctl label output{font-family:var(--f-mono);color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl small{color:var(--muted)}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:.86rem}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.calc{display:flex;flex-direction:column;gap:0;font-variant-numeric:tabular-nums}
+.calc .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.calc .row:last-child{border-bottom:0}
+.calc .lbl{display:flex;flex-direction:column;min-width:0}
+.calc .lbl small{color:var(--muted);font-family:var(--f-mono);font-size:.74rem;word-break:break-word}
+.calc .val{font-family:var(--f-mono);font-weight:600;text-align:right}
+.big{display:flex;gap:10px;flex-wrap:wrap}
+.big div{flex:1 1 110px;background:var(--sunk);border-radius:10px;padding:10px 12px}
+.big b{display:block;font-family:var(--f-display);font-size:1.6rem;font-variant-numeric:tabular-nums}
+.big span{font-size:.78rem;color:var(--muted)}
+.warnbox{border-left:3px solid var(--bad);background:var(--bad-soft);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.9rem}
+.okbox{border-left:3px solid var(--done);background:var(--done-soft);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.9rem}
+.scene{width:100%;height:auto;max-width:100%}
+
+/* glossary */
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.gloss button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.gloss button:hover{border-color:var(--plan)}
+.gloss b{font-family:var(--f-display);font-size:1.02rem}
+.gloss span{color:var(--muted);font-size:.88rem}
+
+@media (prefers-reduced-motion:no-preference){.step,.link,.tnode,.g-node rect{transition:border-color .15s, background .15s, stroke .15s}}
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1>VFN Calorie Pipeline Map</h1>
+      <span>Food_calorie_model · 28 classes · YOLO11n + Depth Anything V2</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" data-view="pipeline" id="tab-pipeline">Pipeline</button>
+      <button class="tab" role="tab" data-view="folders" id="tab-folders">Folders</button>
+      <button class="tab" role="tab" data-view="functions" id="tab-functions">Functions</button>
+      <button class="tab" role="tab" data-view="dataflow" id="tab-dataflow">Data flow</button>
+      <button class="tab" role="tab" data-view="lab" id="tab-lab">Calorie lab</button>
+      <button class="tab" role="tab" data-view="glossary" id="tab-glossary">Glossary</button>
+    </nav>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search a file, function, term…" autocomplete="off" aria-label="Search">
+      <div class="results" id="results" hidden></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="view" id="view"></section>
+  <aside class="inspector" id="inspector" aria-live="polite"></aside>
+</main>
+
+<script>
+/* ============================================================
+   DATA — every node can link to any other node by id.
+   kinds: step, folder, file, function, artifact, term
+   ============================================================ */
+const N = {};
+function add(id, o){ N[id] = Object.assign({id, links:{}}, o); }
+
+/* ---------- STEPS ---------- */
+add("step1",{kind:"step",n:1,title:"Data audit & leak check",status:"done",
+  short:"Pick the food classes and remove duplicate photos between splits.",
+  plain:"We counted every class in VIPER-FoodNet (82 classes, 14,991 photos), measured box sizes, chose 28 classes with enough photos, and kept only photos where every box belongs to those 28. Then we hashed every photo (MD5 + perceptual hash) to find copies of the same photo in train and val/test, and deleted the copy from train only.",
+  example:"If photo A is in train and an almost identical photo B is in test, the model could memorise A and look better on the test than it really is. So A is removed from train; B stays in test.",
+  outs:["box_size_report.csv","duplicate_report.csv"],
+  links:{"Done in":["nb"],"Produces":["a_boxsize","a_dup"],"Next":["step2"],"Key ideas":["t_leak","t_phash"]}});
+add("step2",{kind:"step",n:2,title:"YOLO dataset formatting",status:"done",
+  short:"Convert VFN boxes into YOLO label files.",
+  plain:"VFN stores boxes as pixel corners [x1, y1, x2, y2]. YOLO wants one .txt per image with class id + box centre + width + height, all divided by the image size (0–1). Boxes are clamped to the image edge first; tiny boxes (≤1 px) are dropped. Class ids are renumbered 0–27.",
+  example:"Image 1000×800, box x1=100 y1=200 x2=500 y2=600 → centre (300,400) → YOLO line: <code>21 0.300 0.500 0.400 0.500</code>",
+  outs:["yolo_dataset/","class_mapping.csv","dataset_stats.csv"],
+  links:{"Done in":["nb"],"Produces":["a_yolo","a_classmap","a_stats","a_grid"],"Next":["step3"],"Key ideas":["t_yolofmt","t_exif"]}});
+add("step3",{kind:"step",n:3,title:"Nutrition & density table",status:"done",
+  short:"kcal per 100 g, density and serving size for each class.",
+  plain:"For each of the 28 foods we stored the USDA FoodData Central kcal per 100 g, a density in g/cm³ (to turn volume into grams), a standard serving in grams and Small / Standard / Large portions (0.75× / 1× / 1.5×).",
+  example:"white_rice: 130 kcal/100 g, 0.73 g/cm³, serving 158 g.",
+  outs:["nutrition_density_table.json","nutrition_table.csv"],
+  links:{"Produces":["a_nutri"],"Used by":["step5"],"Next":["step4"],"Key ideas":["t_density"]}});
+add("step4",{kind:"step",n:4,title:"Train & benchmark YOLO",status:"done",
+  short:"Train YOLOv8n and YOLO11n fairly, pick the winner on val.",
+  plain:"Both models start from COCO-pretrained weights and are trained with the exact same settings (640 px, batch 16, seed 42, AdamW, same augmentation). Then both are scored on the validation set only: official mAP, our own confidence-threshold sweep, and speed. YOLO11n won (mAP@50-95 0.475 vs 0.447) with confidence threshold 0.25.",
+  example:"YOLO11n: precision 0.686 · recall 0.589 · mAP@50 0.653 · 11.3 ms/image on the RTX 4060.",
+  outs:["models/best.pt","model_meta.json","val_benchmark_report.md"],
+  links:{"Code":["f_config","f_utils","f_train","f_bench"],"Produces":["a_runs11","a_runs8","a_best","a_meta","a_report","a_sweep"],"Next":["step5"],"Key ideas":["t_transfer","t_map","t_conf","t_valtest"]}});
+add("step5",{kind:"step",n:5,title:"Depth, mask & calorie engine",status:"next",
+  short:"YOLO box + MobileSAM mask + metric depth → volume → kcal.",
+  plain:"For each detected food: MobileSAM cuts its exact outline inside the YOLO box; Depth Anything V2 Metric (run on the full photo) gives the distance of every pixel in cm; the plate level comes from a ring around the food; height = plate − food; each pixel covers (Z/f)² cm²; volume = Σ area × height; grams = volume × density; kcal from the table. A size check falls back to the standard serving if the scale looks wrong.",
+  example:"Rice: 20,000 mask pixels × 0.00283 cm² × 2 cm ≈ 113 cm³ → × 0.73 ≈ 83 g → ≈ 108 kcal → Small.",
+  outs:["pipeline/*.py (planned)"],
+  links:{"Planned files":["p_dir","p_depth","p_seg","p_vol","p_nut","p_predict"],"Uses":["a_best","a_nutri"],"Try it":["lab"],"Next":["step6"],"Key ideas":["t_metric","t_sam","t_focal","t_mask"]}});
+add("step6",{kind:"step",n:6,title:"One-time test evaluation",status:"planned",
+  short:"Run the frozen pipeline once on the test split.",
+  plain:"Only after every model, threshold and Step 5 setting is frozen: mAP / precision / recall on the full test set and on multi-item photos, confusion matrix, corrections per image, calorie MAE under standard servings, and fallback rate + latency of the full pipeline.",
+  example:"Test split: 1,016 images that no model or threshold has ever seen.",
+  outs:["reports/evaluation_results.md"],
+  links:{"Planned files":["p_eval"],"Next":["step7"],"Key ideas":["t_valtest","t_exif"]}});
+add("step7",{kind:"step",n:7,title:"Package & hand over to ICT",status:"planned",
+  short:"predict_meal() + weights + tables + a one-command test.",
+  plain:"The ICT team gets one function, predict_meal(image_path), that returns JSON (items with class, box, volume, grams, portion, kcal, plus total_calories), the weights, the nutrition table, pinned requirements and test_handover.py to check it runs.",
+  example:"python pipeline/test_handover.py --image tests/sample.jpg",
+  outs:["predict.py","test_handover.py","requirements-ds.txt"],
+  links:{"Planned files":["p_predict","p_handover"],"Ships":["a_best","a_meta","a_nutri","f_req"]}});
+
+/* ---------- FOLDERS & FILES ---------- */
+add("root",{kind:"folder",title:"Food_calorie_model/",path:"Food_calorie_model/",
+  plain:"The main project folder. Everything the Data Science team builds lives here. Paths inside the code are measured from this folder (REPO_ROOT), so scripts work no matter where you run them from.",
+  links:{"Contains":["d_pre","d_model","d_data","d_models","d_reports","d_runs","p_dir","d_plan","f_req"],"Next to it":["a_yolo","d_vfn"]}});
+add("d_pre",{kind:"folder",title:"Data_Preprocessing/",path:"Food_calorie_model/Data_Preprocessing/",
+  plain:"Steps 1 and 2: the notebook that audits VFN and builds the YOLO dataset, plus every report it wrote.",
+  links:{"Part of":["root"],"Contains":["nb","a_classmap","a_stats","a_dup","a_boxsize","a_grid"],"Steps":["step1","step2"]}});
+add("d_model",{kind:"folder",title:"Modeling/",path:"Food_calorie_model/Modeling/",
+  plain:"Step 4 code: one settings file, one helper module, one training script, one benchmarking script.",
+  links:{"Part of":["root"],"Contains":["f_config","f_utils","f_train","f_bench"],"Step":["step4"]}});
+add("d_data",{kind:"folder",title:"data/",path:"Food_calorie_model/data/",
+  plain:"The nutrition & density table (single source of truth). Identical copies also sit at the top of Food_calorie_model/ and can be deleted.",
+  links:{"Part of":["root"],"Contains":["a_nutri"],"Step":["step3"]}});
+add("d_models",{kind:"folder",title:"models/",path:"Food_calorie_model/models/",
+  plain:"The winning model, copied here by benchmark_val.py so other code never has to dig inside runs/.",
+  links:{"Part of":["root"],"Contains":["a_best","a_meta"],"Written by":["fn_b_main"]}});
+add("d_reports",{kind:"folder",title:"reports/",path:"Food_calorie_model/reports/",
+  plain:"Human-readable results. Step 6 will add evaluation_results.md here.",
+  links:{"Part of":["root"],"Contains":["a_report","a_sweep"],"Written by":["fn_b_main","fn_b_report"]}});
+add("d_runs",{kind:"folder",title:"runs/",path:"Food_calorie_model/runs/",
+  plain:"Raw training output from Ultralytics: one folder per model with weights, curves, confusion matrices and sample batches. Ignored by git (too big).",
+  links:{"Part of":["root"],"Contains":["a_runs11","a_runs8","a_resolved"],"Written by":["fn_t_main"]}});
+add("d_plan",{kind:"folder",title:"plan/",path:"Food_calorie_model/plan/",
+  plain:"IMPLEMENTATION_PLAN_v2.md: progress table and the redesigned Step 5 (metric depth, MobileSAM, size check, fallback).",
+  links:{"Part of":["root"],"About":["step5","step6","step7"]}});
+add("d_vfn",{kind:"folder",title:"../vfn_1_0/",path:"group project/vfn_1_0/",outside:true,
+  plain:"The original VIPER-FoodNet download: 82 classes, 14,991 photos in folders 0–81, annotations.txt with pixel boxes, and the official train/val/test lists. Read only by the notebook.",
+  links:{"Read by":["nb"],"Turned into":["a_yolo"]}});
+
+add("nb",{kind:"file",title:"vfn_data_audit_and_yolo_prep.ipynb",path:"Data_Preprocessing/vfn_data_audit_and_yolo_prep.ipynb",
+  plain:"The Steps 1–2 notebook. Sections: load VFN metadata → box-size audit → class selection with strict filtering → duplicate check (MD5 + pHash) → convert to YOLO → visual check & stats.",
+  sections:["Step 0 · Load VFN metadata & verify","Step 1A · Box size audit → box_size_report.csv","Step 1B · Class selection & strict filtering (evaluate_class_subset)","Step 2 · Cross-split duplicates (find_cross_split_duplicates) → duplicate_report.csv","Step 3 · Convert to YOLO → yolo_dataset/, class_mapping.csv, data.yaml","Step 4 · Visual check & stats → visual_check_grid.png, dataset_stats.csv"],
+  warn:"Known issue: image sizes are read without applying the phone rotation (EXIF) tag, so 2 rotated photos (train 753209.jpg, test 753212.jpg) have boxes that don't line up when YOLO loads them.",
+  links:{"In folder":["d_pre"],"Reads":["d_vfn"],"Writes":["a_yolo","a_classmap","a_stats","a_dup","a_boxsize","a_grid"],"Steps":["step1","step2"],"Key ideas":["t_exif","t_phash","t_yolofmt"]}});
+add("f_config",{kind:"file",title:"config.yaml",path:"Modeling/config.yaml",
+  plain:"Every Step 4 setting in one place, so the scripts contain no magic numbers. Four sections: paths, models, training, benchmark.",
+  sections:["paths → data_yaml ../yolo_dataset/data.yaml · runs_dir runs/detect · models · reports","models → yolov8n: yolov8n.pt · yolo11n: yolo11n.pt","training → imgsz 640 · epochs 80 · patience 15 · batch 16 · seed 42 · AdamW lr0 0.001 · cos_lr · fliplr 0.5 · scale 0.5 · hsv 0.015/0.7/0.4","benchmark → split val (enforced) · iou_match 0.50 · predict_iou 0.70 · conf 0.15…0.60 · latency 100 GPU / 20 CPU images · target 100 ms"],
+  links:{"In folder":["d_model"],"Read by":["fn_load_config"],"Used in":["fn_t_main","fn_b_main","fn_build_train"],"Key ideas":["t_epoch","t_batch","t_patience","t_iou","t_conf"]}});
+add("f_utils",{kind:"file",title:"utils.py",path:"Modeling/utils.py",
+  plain:"Shared helpers used by both scripts: read the config, fix paths, inspect the dataset, write a clean data.yaml, list the models, choose GPU or CPU.",
+  links:{"In folder":["d_model"],"Functions":["fn_consts","fn_load_config","fn_resolve_repo","fn_list_images","fn_infer_label","fn_inspect","fn_write_yaml","fn_model_specs","fn_device"],"Imported by":["f_train","f_bench"]}});
+add("f_train",{kind:"file",title:"train_yolo.py",path:"Modeling/train_yolo.py",
+  plain:"Trains every model listed in config.yaml with identical settings. Run: <code>python Modeling/train_yolo.py</code> (add <code>--dry-run</code> to only check the setup).",
+  links:{"In folder":["d_model"],"Functions":["fn_t_parse","fn_t_seeds","fn_t_import","fn_build_train","fn_t_main"],"Imports from":["f_utils"],"Writes":["a_runs11","a_runs8","a_resolved"],"Step":["step4"]}});
+add("f_bench",{kind:"file",title:"benchmark_val.py",path:"Modeling/benchmark_val.py",
+  plain:"Scores the trained models on the validation split only, sweeps confidence thresholds, times them, picks the winner and exports it. Run after training: <code>python Modeling/benchmark_val.py</code>.",
+  links:{"In folder":["d_model"],"Functions":["fn_b_parse","fn_b_import","fn_load_gt","fn_iou","fn_prf","fn_eval_conf","fn_latency","fn_collect","fn_b_report","fn_b_main"],"Imports from":["f_utils"],"Reads":["a_runs11","a_runs8"],"Writes":["a_best","a_meta","a_report","a_sweep"],"Step":["step4"]}});
+add("f_req",{kind:"file",title:"requirements-ds.txt",path:"Food_calorie_model/requirements-ds.txt",
+  plain:"Python packages for the DS code: ultralytics, torch, torchvision, transformers, opencv-python, pillow, numpy, pandas, scipy, pyyaml, imagehash, tqdm, matplotlib. Pin exact versions before handover.",
+  links:{"Part of":["root"],"Ships in":["step7"]}});
+
+/* ---------- ARTIFACTS ---------- */
+add("a_yolo",{kind:"artifact",title:"yolo_dataset/",path:"group project/yolo_dataset/",outside:true,
+  plain:"The clean dataset YOLO trains on: images/ and labels/ for train (3,576), val (547) and test (1,016), plus data.yaml with the 28 class names. Every image has exactly one label file.",
+  links:{"Written by":["nb"],"Read by":["fn_inspect","fn_load_gt"],"Step":["step2"],"Key ideas":["t_yolofmt","t_valtest","t_exif"]}});
+add("a_classmap",{kind:"artifact",title:"class_mapping.csv",path:"Data_Preprocessing/class_mapping.csv",
+  plain:"yolo_id ↔ vfn_id ↔ class_name for the 28 classes (avocado = 0 … yeast_bread = 27). Plays the role of selected_classes.json from the plan.",
+  links:{"Written by":["nb"],"In folder":["d_pre"]}});
+add("a_stats",{kind:"artifact",title:"dataset_stats.csv",path:"Data_Preprocessing/dataset_stats.csv",
+  plain:"Per split and per class: images, boxes, how many photos have 1/2/3/4+ boxes, multi-class and same-class photos. Train has 3,576 images and 4,743 boxes.",
+  links:{"Written by":["nb"],"In folder":["d_pre"]}});
+add("a_dup",{kind:"artifact",title:"duplicate_report.csv",path:"Data_Preprocessing/duplicate_report.csv",
+  plain:"Every cross-split near-duplicate pair found by pHash (Hamming distance ≤ threshold), whether MD5 also matched, and which train copy was removed.",
+  links:{"Written by":["nb"],"In folder":["d_pre"],"Key ideas":["t_phash","t_leak"]}});
+add("a_boxsize",{kind:"artifact",title:"box_size_report.csv",path:"Data_Preprocessing/box_size_report.csv",
+  plain:"For each of the 82 VFN classes: number of boxes, median box size, and % of tiny boxes (<1% of the image). Used to avoid classes that are too small to detect.",
+  links:{"Written by":["nb"],"In folder":["d_pre"]}});
+add("a_grid",{kind:"artifact",title:"visual_check_grid.png",path:"Data_Preprocessing/visual_check_grid.png",
+  plain:"About 40 random images with their YOLO labels drawn on, to check by eye that boxes sit on the food.",
+  warn:"Drawn without applying EXIF rotation, so it cannot reveal the 2 rotated-photo problems.",
+  links:{"Written by":["nb"],"In folder":["d_pre"],"Key ideas":["t_exif"]}});
+add("a_nutri",{kind:"artifact",title:"nutrition_density_table.json",path:"data/nutrition_density_table.json",
+  plain:"One entry per class: yolo_id, vfn_id, fdc_id, USDA description, preparation notes, kcal_per_100g, density_g_per_cm3 (+ source), standard_serving_g and S/M/L portions. A matching nutrition_table.csv sits beside it.",
+  links:{"In folder":["d_data"],"Step":["step3"],"Used by":["p_nut","step5"],"Try it":["lab"]}});
+add("a_runs11",{kind:"artifact",title:"runs/detect/yolo11n_vfn28/",path:"runs/detect/yolo11n_vfn28/",
+  plain:"YOLO11n training output: weights/best.pt (best epoch on val) and last.pt, results.csv (metrics per epoch), PR/F1 curves, confusion matrices, and sample train/val batches. Early-stopped at epoch 72 (~24 min).",
+  links:{"Written by":["fn_t_main"],"Read by":["fn_b_main"],"In folder":["d_runs"],"Copied to":["a_best"]}});
+add("a_runs8",{kind:"artifact",title:"runs/detect/yolov8n_vfn28/",path:"runs/detect/yolov8n_vfn28/",
+  plain:"YOLOv8n training output (same layout). Ran all 80 epochs (~26 min). Lost to YOLO11n on mAP@50-95.",
+  links:{"Written by":["fn_t_main"],"Read by":["fn_b_main"],"In folder":["d_runs"]}});
+add("a_resolved",{kind:"artifact",title:"runs/resolved_data.yaml",path:"runs/resolved_data.yaml",
+  plain:"A copy of yolo_dataset/data.yaml whose path is absolute. The original says path: . which Ultralytics would resolve against the wrong folder.",
+  links:{"Written by":["fn_write_yaml"],"In folder":["d_runs"]}});
+add("a_best",{kind:"artifact",title:"models/best.pt",path:"models/best.pt",
+  plain:"The winning YOLO11n weights. This is the file Step 5 loads and Step 7 ships to ICT.",
+  links:{"Written by":["fn_b_main"],"Copied from":["a_runs11"],"Described by":["a_meta"],"Used by":["step5","p_predict"]}});
+add("a_meta",{kind:"artifact",title:"models/model_meta.json",path:"models/model_meta.json",
+  plain:"Which model won, its val metrics, latency and the recommended confidence threshold (0.25), so predict.py can read the threshold instead of hard-coding it.",
+  links:{"Written by":["fn_b_main"],"Describes":["a_best"]}});
+add("a_report",{kind:"artifact",title:"val_benchmark_report.md",path:"reports/val_benchmark_report.md",
+  plain:"The Step 4 report: val split make-up (427 single, 69 multi-class, 51 same-class images), the two-model table, latency, the winner and the full threshold sweep.",
+  links:{"Written by":["fn_b_report"],"In folder":["d_reports"]}});
+add("a_sweep",{kind:"artifact",title:"val_conf_sweep.csv",path:"reports/val_conf_sweep.csv",
+  plain:"One row per model per threshold (0.15 → 0.60): precision, recall, F1, multi-item metrics, FP and FN per image, balanced score.",
+  links:{"Written by":["fn_b_main"],"Rows from":["fn_eval_conf"],"In folder":["d_reports"]}});
+
+/* ---------- PLANNED (Step 5–7) ---------- */
+add("p_dir",{kind:"folder",title:"pipeline/",path:"Food_calorie_model/pipeline/",planned:true,
+  plain:"Planned home of the Step 5–7 code. Not created yet.",
+  links:{"Part of":["root"],"Will contain":["p_depth","p_seg","p_vol","p_nut","p_predict","p_eval","p_handover"],"Step":["step5"]}});
+add("p_depth",{kind:"file",title:"depth_estimator.py",path:"pipeline/depth_estimator.py",planned:true,
+  plain:"Loads Depth-Anything-V2-Metric-Indoor-Small and returns Z(x,y) in cm for the full photo, resized to the original image size.",
+  links:{"In folder":["p_dir"],"Used by":["p_predict"],"Key ideas":["t_metric"]}});
+add("p_seg",{kind:"file",title:"segmenter.py",path:"pipeline/segmenter.py",planned:true,
+  plain:"Loads MobileSAM. Given the full photo and the YOLO boxes (enlarged 5%), returns one true/false mask per box.",
+  links:{"In folder":["p_dir"],"Used by":["p_predict"],"Key ideas":["t_sam","t_mask"]}});
+add("p_vol",{kind:"file",title:"volume_estimator.py",path:"pipeline/volume_estimator.py",planned:true,
+  plain:"The geometry: plate level from a ring around the mask, height map, (Z/f)² pixel area, volume sum, real-width size check.",
+  links:{"In folder":["p_dir"],"Used by":["p_predict"],"Try it":["lab"],"Key ideas":["t_focal","t_mask"]}});
+add("p_nut",{kind:"file",title:"nutrition.py",path:"pipeline/nutrition.py",planned:true,
+  plain:"Reads nutrition_density_table.json: grams = volume × density, kcal = grams × kcal_per_100g / 100, portion = Small / Standard / Large from grams ÷ standard serving.",
+  links:{"In folder":["p_dir"],"Reads":["a_nutri"],"Used by":["p_predict"]}});
+add("p_predict",{kind:"file",title:"predict.py",path:"pipeline/predict.py",planned:true,
+  plain:"predict_meal(image_path, conf_threshold=None) → JSON. Calls YOLO, MobileSAM, the depth model, the volume math and the nutrition lookup, with fallback to the standard serving when the size check fails.",
+  links:{"In folder":["p_dir"],"Uses":["a_best","p_depth","p_seg","p_vol","p_nut"],"Steps":["step5","step7"]}});
+add("p_eval",{kind:"file",title:"evaluate_test_set.py",path:"pipeline/evaluate_test_set.py",planned:true,
+  plain:"Step 6: runs the frozen pipeline once on the test split and writes reports/evaluation_results.md.",
+  links:{"In folder":["p_dir"],"Step":["step6"]}});
+add("p_handover",{kind:"file",title:"test_handover.py",path:"pipeline/test_handover.py",planned:true,
+  plain:"Step 7: one command for ICT that prints the JSON for tests/sample.jpg and saves a debug image with boxes, mask outlines and kcal.",
+  links:{"In folder":["p_dir"],"Step":["step7"]}});
+
+/* ---------- FUNCTIONS ---------- */
+function fn(id, file, name, lines, o){ add(id, Object.assign({kind:"function", file, title:name+"()", fname:name, lines, path:file.replace("f_","")}, o)); }
+
+fn("fn_consts","f_utils","constants","L10-12",{title:"REPO_ROOT & friends",
+  plain:"Three fixed values set when utils.py is imported: REPO_ROOT (the Food_calorie_model folder, worked out from where utils.py lives), DEFAULT_CONFIG_PATH (Modeling/config.yaml) and IMAGE_EXTENSIONS (.jpg, .png…).",
+  why:"Lets you run the scripts from any folder without breaking relative paths.",
+  links:{"Used by":["fn_resolve_repo","fn_list_images","fn_t_parse","fn_b_parse"]}});
+fn("fn_load_config","f_utils","load_config","L15-24",{
+  plain:"Opens config.yaml, turns the YAML text into a Python dictionary and returns it. Stops with a clear error if the file is missing or isn't a dictionary.",
+  inputs:["config_path: path to config.yaml"],outputs:["dict like {'paths':…, 'models':…, 'training':…, 'benchmark':…}"],
+  example:"cfg['training']['epochs'] → 80",
+  links:{"Reads":["f_config"],"Called by":["fn_t_main","fn_b_main"]}});
+fn("fn_resolve_repo","f_utils","resolve_repo_path","L27-32",{
+  plain:"Turns a relative path from the config into a full path inside Food_calorie_model/. Leaves absolute paths alone.",
+  inputs:["path_str: e.g. 'runs/detect'"],outputs:["Path: …/Food_calorie_model/runs/detect"],
+  why:"Without it, 'runs/detect' would be created wherever you happen to run the script.",
+  links:{"Uses":["fn_consts"],"Called by":["fn_t_main","fn_b_main"]}});
+fn("fn_list_images","f_utils","_list_images","L35-39",{
+  plain:"Lists every image file (by extension) in a folder, sorted by name so the order is the same on every run. The leading _ means 'internal helper'.",
+  inputs:["img_dir: e.g. yolo_dataset/images/val"],outputs:["sorted list of 547 image paths"],
+  links:{"Uses":["fn_consts"],"Called by":["fn_inspect"]}});
+fn("fn_infer_label","f_utils","_infer_label_dir","L42-52",{
+  plain:"Works out where the label files are by swapping the word 'images' for 'labels' in the image folder path (YOLO's naming rule).",
+  example:"images/val → labels/val",
+  links:{"Called by":["fn_inspect"],"Key ideas":["t_yolofmt"]}});
+fn("fn_inspect","f_utils","inspect_dataset","L55-116",{
+  plain:"Reads data.yaml, works out the real dataset root (fixing the 'path: .' problem), checks the train and val image folders exist, lists their images and returns everything in one dictionary: folders, label folders, image lists, counts, class names, nc.",
+  inputs:["data_yaml_path: ../yolo_dataset/data.yaml"],outputs:["dict with train_count 3576, val_count 547, nc 28, names, label dirs, resolved_payload"],
+  warn:"It only checks that folders exist. It does not open label files or check that boxes line up with images (see EXIF).",
+  links:{"Uses":["fn_list_images","fn_infer_label"],"Reads":["a_yolo"],"Called by":["fn_t_main","fn_b_main"],"Feeds":["fn_write_yaml"],"Key ideas":["t_exif"]}});
+fn("fn_write_yaml","f_utils","write_resolved_data_yaml","L119-125",{
+  plain:"Writes a copy of data.yaml where 'path' is the full absolute dataset folder, and returns where it was saved. Ultralytics is then given this copy instead of the original.",
+  outputs:["runs/resolved_data.yaml"],
+  links:{"Writes":["a_resolved"],"Called by":["fn_t_main","fn_b_main"],"Gets data from":["fn_inspect"]}});
+fn("fn_model_specs","f_utils","resolve_model_specs","L128-144",{
+  plain:"Returns the list of models to run as (tag, starting weights) pairs from config.yaml, or from --models on the command line if you gave it.",
+  example:"[('yolov8n','yolov8n.pt'), ('yolo11n','yolo11n.pt')]  ·  --models yolo11n → only YOLO11n",
+  links:{"Reads":["f_config"],"Called by":["fn_t_main","fn_b_main"]}});
+fn("fn_device","f_utils","resolve_device","L147-153",{
+  plain:"Chooses where to compute. If the config says device: null it imports torch and returns '0' (first GPU) when CUDA works, otherwise 'cpu'.",
+  example:"RTX 4060 present → '0'",
+  links:{"Called by":["fn_t_main","fn_b_main"]}});
+
+fn("fn_t_parse","f_train","parse_args","L30-62",{
+  plain:"Reads the command-line options for training, e.g. --config, --models and --dry-run, plus overrides for training settings.",
+  example:"python Modeling/train_yolo.py --models yolo11n --dry-run",
+  links:{"Called by":["fn_t_main"],"Overrides":["fn_build_train"]}});
+fn("fn_t_seeds","f_train","_reset_seeds","L65-73",{
+  plain:"Sets the random seed (42) for Python, NumPy and PyTorch right before each model trains, so both models get the same 'luck' (same shuffling, same augmentation draws).",
+  why:"A fair comparison: any difference comes from the model, not from randomness.",
+  links:{"Called by":["fn_t_main"],"Key ideas":["t_seed"]}});
+fn("fn_t_import","f_train","_import_runtime_deps","L76-86",{
+  plain:"Imports torch and ultralytics.YOLO only when they're actually needed, and prints an install hint if they're missing. Identical copy exists in benchmark_val.py.",
+  why:"--dry-run and --help work even on a machine without torch.",
+  links:{"Called by":["fn_t_main"],"Twin":["fn_b_import"]}});
+fn("fn_build_train","f_train","build_train_params","L89-100",{
+  plain:"Merges the training section of config.yaml with any command-line overrides into one dictionary of settings for model.train().",
+  example:"{'imgsz':640,'epochs':80,'patience':15,'batch':16,'seed':42,'optimizer':'AdamW',…}",
+  links:{"Reads":["f_config"],"Called by":["fn_t_main"],"Key ideas":["t_epoch","t_batch","t_patience"]}});
+fn("fn_t_main","f_train","main","L103-195",{main:true,
+  plain:"Runs all of Step 4 training.",
+  steps:["parse_args → load_config","inspect_dataset → print counts (stop here if --dry-run)","write_resolved_data_yaml, resolve_device","for each model: _reset_seeds(42) → YOLO(weights).train(…, project=runs/detect, name=<tag>_vfn28, exist_ok=True)","print where each best.pt landed"],
+  warn:"exist_ok=True means re-running overwrites the previous run folder.",
+  links:{"Calls":["fn_t_parse","fn_load_config","fn_resolve_repo","fn_inspect","fn_model_specs","fn_write_yaml","fn_device","fn_t_import","fn_t_seeds","fn_build_train"],"Writes":["a_runs11","a_runs8"],"Step":["step4"]}});
+
+fn("fn_b_parse","f_bench","parse_args","L34-68",{
+  plain:"Reads the command-line options for benchmarking, e.g. --config, --models and --skip-cpu-latency.",
+  links:{"Called by":["fn_b_main"]}});
+fn("fn_b_import","f_bench","_import_runtime_deps","L71-81",{
+  plain:"Same lazy import of torch + YOLO as in train_yolo.py (duplicated code; could live in utils.py).",
+  links:{"Called by":["fn_b_main","fn_latency","fn_collect"],"Twin":["fn_t_import"]}});
+fn("fn_load_gt","f_bench","load_val_ground_truth","L84-133",{
+  plain:"Reads every val label file, converts YOLO's 0–1 numbers back to pixel corners using the image size, and sorts each image into single-item, multi-class or same-class multi-instance.",
+  outputs:["gt boxes per image + the three image groups (427 / 69 / 51)"],
+  example:"'21 0.30 0.50 0.40 0.50' on a 1000×800 image → pizza box (100,200)-(500,600)",
+  links:{"Reads":["a_yolo"],"Called by":["fn_b_main"],"Feeds":["fn_eval_conf"],"Key ideas":["t_yolofmt"]}});
+fn("fn_iou","f_bench","compute_iou_matrix","L136-154",{
+  plain:"For N predicted boxes and M true boxes, computes IoU for every pair at once (an N×M table).",
+  example:"overlap 40 cm², union 100 cm² → IoU 0.40 (not a match, needs ≥ 0.50)",
+  links:{"Called by":["fn_eval_conf"],"Key ideas":["t_iou"]}});
+fn("fn_prf","f_bench","_prf","L157-162",{
+  plain:"Turns counts into scores: precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = their harmonic mean. Returns 0 instead of crashing when a denominator is 0.",
+  example:"TP 60, FP 40, FN 40 → P 0.60 · R 0.60 · F1 0.60",
+  links:{"Called by":["fn_eval_conf"],"Key ideas":["t_prf"]}});
+fn("fn_eval_conf","f_bench","evaluate_conf_threshold","L165-258",{
+  plain:"Scores one confidence threshold. Drops predictions below it, then matches predictions to true boxes one-to-one (same class, IoU ≥ 0.50, highest IoU first). Unmatched predictions = FP, unmatched truths = FN. Computes overall and multi-item metrics.",
+  outputs:["one sweep row: precision, recall, F1, multi-item P/R/F1, FP & FN per image, balanced_score"],
+  example:"balanced_score = 0.5 × F1 + 0.5 × multi-item F1 → at 0.25: 0.5×0.608 + 0.5×0.538 = 0.573",
+  links:{"Uses":["fn_iou","fn_prf"],"Called by":["fn_b_main"],"Gets data from":["fn_collect","fn_load_gt"],"Key ideas":["t_conf","t_iou","t_prf"]}});
+fn("fn_latency","f_bench","measure_latency","L261-300",{
+  plain:"Times the model one image at a time (batch 1), like a real user upload: 10 warm-up runs that aren't counted, then 100 images on GPU (20 on CPU). Includes reading the image and NMS. Returns mean, median and p95 in ms.",
+  example:"YOLO11n: 11.3 ms mean on GPU, 24.7 ms on CPU (target < 100 ms)",
+  links:{"Uses":["fn_b_import"],"Called by":["fn_b_main"],"Key ideas":["t_latency","t_nms"]}});
+fn("fn_collect","f_bench","collect_val_predictions","L303-342",{
+  plain:"Runs the model once over all val images with a very low confidence floor (0.05) and stores every predicted box. The sweep then filters these stored boxes instead of re-running the model 10 times.",
+  why:"10 thresholds for the price of 1 inference pass.",
+  links:{"Uses":["fn_b_import"],"Called by":["fn_b_main"],"Feeds":["fn_eval_conf"],"Key ideas":["t_conf","t_nms"]}});
+fn("fn_b_report","f_bench","write_markdown_report","L345-424",{
+  plain:"Writes the human-readable report: val split make-up, model table, latency table, winner and the winner's threshold sweep.",
+  warn:"The report title is hard-coded to 'YOLOv8n vs. YOLO11n' (L360), even if you benchmark other models.",
+  links:{"Writes":["a_report"],"Called by":["fn_b_main"]}});
+fn("fn_b_main","f_bench","main","L427-647",{main:true,
+  plain:"Runs all of Step 4 benchmarking and picks the winner.",
+  steps:["Refuse to run unless benchmark.split == 'val'","Find runs/detect/<tag>_vfn28/weights/best.pt for each model","Ultralytics model.val(split='val') → official precision, recall, mAP","measure_latency on GPU (and CPU unless skipped)","collect_val_predictions → sweep 10 thresholds with evaluate_conf_threshold","Best threshold per model = highest balanced_score (tie → fewer FP per image)","Winner = highest mAP@50-95 (tie → mAP@50, then faster)","Copy winner to models/best.pt, write model_meta.json, val_conf_sweep.csv and the report"],
+  links:{"Calls":["fn_b_parse","fn_load_config","fn_resolve_repo","fn_inspect","fn_model_specs","fn_write_yaml","fn_device","fn_b_import","fn_load_gt","fn_latency","fn_collect","fn_eval_conf","fn_b_report"],"Reads":["a_runs11","a_runs8"],"Writes":["a_best","a_meta","a_sweep","a_report"],"Step":["step4"],"Key ideas":["t_valtest","t_map"]}});
+
+/* ---------- TERMS ---------- */
+function term(id,title,plain,example,links){ add(id,{kind:"term",title,plain,example,links:links||{}}); }
+term("t_transfer","Transfer learning","Start from a model already trained on COCO (80 everyday object classes) and retrain it on our 28 foods. It already knows edges, textures and shapes, so it learns food much faster than from zero.","yolo11n.pt (COCO) → 72 epochs on VFN → best.pt (28 foods)",{"Where":["fn_t_main"]});
+term("t_epoch","Epoch","One full pass of the model over all 3,576 training images. We allowed up to 80.","80 epochs × 224 batches = ~17,900 weight updates",{"Set in":["f_config"]});
+term("t_batch","Batch","How many images the model looks at before updating its weights once. We use 16.","3,576 ÷ 16 ≈ 224 updates per epoch",{"Set in":["f_config"]});
+term("t_patience","Patience (early stopping)","Stop training if the val score hasn't improved for this many epochs (15). Saves time and avoids over-fitting.","YOLO11n peaked at epoch 57 → no gain for 15 epochs → stopped at 72",{"Set in":["f_config"]});
+term("t_seed","Random seed","A fixed starting number for all randomness (shuffling, augmentation). Same seed → same 'luck' for both models.","seed: 42",{"Where":["fn_t_seeds"]});
+term("t_iou","IoU","Intersection over Union: overlap area ÷ combined area of two boxes. 1 = identical, 0 = no overlap. A prediction counts as correct when IoU ≥ 0.50 with a true box of the same class.","overlap 60, union 100 → IoU 0.60 ✓",{"Code":["fn_iou","fn_eval_conf"]});
+term("t_prf","Precision, recall, F1","Precision: of the boxes the model drew, how many were right. Recall: of the real foods, how many it found. F1 combines both.","precision 0.69 = 31% of drawn boxes are wrong; recall 0.59 = 41% of foods missed",{"Code":["fn_prf"]});
+term("t_map","mAP@50 and mAP@50-95","Average precision over all recall levels, averaged over the 28 classes. @50 uses IoU ≥ 0.50; @50-95 averages IoU 0.50, 0.55 … 0.95, so it rewards tight boxes. Our main ranking metric.","YOLO11n 0.653 / 0.475 vs YOLOv8n 0.628 / 0.447",{"Where":["fn_b_main"]});
+term("t_conf","Confidence threshold","The model gives every box a score 0–1. Boxes below the threshold are hidden. Low threshold → more found but more junk; high → cleaner but more missed. We tested 0.15 → 0.60 and chose 0.25.","at 0.15: recall 0.65, 0.86 junk boxes/img · at 0.25: recall 0.61, 0.54 junk/img",{"Code":["fn_eval_conf","fn_collect"]});
+term("t_nms","NMS","Non-maximum suppression: when several boxes cover the same food, keep the highest-scoring one and delete the others overlapping it by IoU > 0.70 (predict_iou). Different from the 0.50 used for scoring.","3 pizza boxes overlapping → 1 kept",{"Code":["fn_collect","fn_latency"]});
+term("t_latency","Latency","Time to process one image end-to-end (read, resize, model, NMS). Measured one image at a time after warm-up.","11.3 ms on RTX 4060 ≈ 88 photos per second",{"Code":["fn_latency"]});
+term("t_valtest","Val vs test","Val is used to make choices (best epoch, threshold, winner), so it is 'used up'. Test is touched once at the very end to report honest numbers.","Step 4 → val only · Step 6 → test once",{"Steps":["step4","step6"]});
+term("t_leak","Data leakage","When the same (or nearly same) photo is in train and test, the score is inflated because the model has effectively seen the answer.","",{"Step":["step1"]});
+term("t_phash","Perceptual hash (pHash)","A 64-bit fingerprint of how a photo looks. Resized or re-saved copies get almost the same fingerprint, unlike MD5 which changes with any byte.","Hamming distance ≤ threshold → treat as duplicate",{"Where":["nb","a_dup"]});
+term("t_yolofmt","YOLO label format","One .txt per image, one line per box: class x_center y_center width height, all divided by image width/height.","21 0.300 0.500 0.400 0.500",{"Where":["step2","fn_load_gt"]});
+term("t_exif","EXIF rotation tag","Phones often save photos sideways plus a note 'rotate 90°'. VFN boxes match the stored pixels, but YOLO's loader applies the note, so boxes end up misplaced. Found in 2 images (train 753209.jpg, test 753212.jpg). No retrain needed; fix the test one before Step 6.","stored 4032×3024 → loaded 3024×4032",{"Where":["nb","fn_inspect","a_yolo"]});
+term("t_density","Density","Grams per cm³. Turns a volume into a weight. Fluffy foods are low, dense foods high.","chips 0.12 · bread 0.29 · steak 1.06 g/cm³",{"Data":["a_nutri"]});
+term("t_metric","Metric vs relative depth","Relative depth only says what is closer; it has no units (and the small model outputs bigger = closer). Metric depth gives real distances in metres. The volume formula needs metric.","relative: 0.83 (no unit) · metric: 0.38 m",{"Step":["step5"],"Code":["p_depth"]});
+term("t_focal","Focal length f (pinhole camera)","Converts pixels to cm: real size = pixels × Z / f. For a 70° phone camera, f = (W/2) / tan(35°).","W = 1000 px → f ≈ 714 px",{"Code":["p_vol"],"Try it":["lab"]});
+term("t_sam","MobileSAM","A cut-out model: give it the photo and a box, it returns the exact outline of the object inside. It doesn't know what the object is, so YOLO is still needed for the label.","~12 ms per image, no training needed",{"Code":["p_seg"]});
+term("t_mask","Box vs mask","A box is always a rectangle; a triangle of pizza fills ~50% of it. A mask keeps only the food pixels, so plate corners and neighbouring food aren't counted as volume.","box 90,000 px → mask 45,000 px",{"Try it":["lab"],"Code":["p_seg","p_vol"]});
+
+/* lab pseudo-node */
+add("lab",{kind:"step",title:"Calorie lab",status:"planned",view:"lab",plain:"Interactive version of the Step 5 maths. Move the sliders to see why camera distance cancels out, why a mask beats a box and how depth error grows.",links:{"Step":["step5"]}});
+
+/* ---------- reverse links ---------- */
+const REV = {"Calls":"Called by","Uses":"Used by","Writes":"Written by","Reads":"Read by","Contains":"Part of","Functions":"In file","Produces":"Made in"};
+for (const n of Object.values(N)){
+  for (const [rel, ids] of Object.entries(n.links)){
+    const back = REV[rel]; if(!back) continue;
+    for (const t of ids){ const m=N[t]; if(!m) continue;
+      m.links[back] = m.links[back]||[]; if(!m.links[back].includes(n.id)) m.links[back].push(n.id); }
+  }
+}
+for (const n of Object.values(N)) if(n.kind==="function"){ n.links["In file"]=n.links["In file"]||[]; if(!n.links["In file"].includes(n.file)) n.links["In file"].unshift(n.file); }
+
+/* ============================================================
+   UI helpers
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KIND_LABEL = {step:"Step",folder:"Folder",file:"File",function:"Function",artifact:"Output",term:"Concept"};
+let selected = null, current = "pipeline", trail = [];
+
+function statusChip(s){ return s ? `<span class="chip s-${s}">${{done:"Done",next:"Next up",planned:"Planned"}[s]}</span>` : ""; }
+function linkBtn(id){ const m=N[id]; if(!m) return ""; return `<button class="link" data-go="${id}"><span class="dot d-${m.kind}"></span>${esc(m.title)}</button>`; }
+
+function renderInspector(){
+  const box = $("#inspector");
+  if(!selected){ box.innerHTML = `<div class="ins-empty"><h3 style="font-size:1.1rem;margin-bottom:6px;color:var(--ink)">Inspector</h3>Click any step, folder, file, function, box in a graph or term. Its explanation and every link to related pieces show up here.</div>`; return; }
+  const n = N[selected];
+  const planned = n.planned ? `<span class="chip s-planned">Planned</span>` : "";
+  let h = `<div class="ins-head">`;
+  if(trail.length) h += `<div class="crumbs">${trail.slice(-4).map(id=>`<button data-go="${id}" data-back="1">${esc(N[id].title)}</button>`).join("<span>›</span>")}</div>`;
+  h += `<div class="ins-meta"><span class="chip k-${n.kind}">${KIND_LABEL[n.kind]}</span>${statusChip(n.status)}${planned}${n.lines?`<span class="chip k-file">${n.lines}</span>`:""}${n.outside?`<span class="chip k-file">outside Food_calorie_model</span>`:""}</div>`;
+  h += `<h3>${esc(n.title)}</h3>`;
+  if(n.path) h += `<div class="ins-path">${esc(n.kind==="function"? N[n.file].path+" · "+n.lines : n.path)}</div>`;
+  h += `</div><div class="ins-body">`;
+  if(n.plain) h += `<p>${n.plain}</p>`;
+  if(n.why) h += `<div class="ins-sec"><h4>Why it exists</h4><p>${n.why}</p></div>`;
+  if(n.steps) h += `<div class="ins-sec"><h4>What it does, in order</h4><ol>${n.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>`;
+  if(n.sections) h += `<div class="ins-sec"><h4>Inside</h4><ul>${n.sections.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>`;
+  if(n.inputs) h += `<div class="ins-sec"><h4>Takes</h4><ul>${n.inputs.map(s=>`<li><code>${esc(s)}</code></li>`).join("")}</ul></div>`;
+  if(n.outputs) h += `<div class="ins-sec"><h4>Gives back</h4><ul>${n.outputs.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>`;
+  if(n.example) h += `<div class="example"><b>Example · </b>${n.example}</div>`;
+  if(n.warn) h += `<div class="warnbox">${n.warn}</div>`;
+  if(n.view) h += `<button class="link" data-view-go="${n.view}"><span class="dot d-step"></span>Open the ${esc(n.title)} view</button>`;
+  for (const [rel, ids] of Object.entries(n.links)){
+    const ok = ids.filter(i=>N[i]); if(!ok.length) continue;
+    h += `<div class="ins-sec"><h4>${esc(rel)}</h4><div class="links">${ok.map(linkBtn).join("")}</div></div>`;
+  }
+  h += `</div>`;
+  box.innerHTML = h;
+  box.scrollTop = 0;
+}
+
+function select(id, opts={}){
+  if(!N[id]) return;
+  if(selected && selected!==id && !opts.noHistory){ trail.push(selected); if(trail.length>20) trail.shift(); }
+  selected = id;
+  renderInspector();
+  highlight();
+}
+
+function viewFor(n){
+  if(n.view) return n.view;
+  if(n.kind==="step") return "pipeline";
+  if(n.kind==="function") return "functions";
+  if(n.kind==="term") return "glossary";
+  return "folders";
+}
+
+document.addEventListener("click", e=>{
+  const go = e.target.closest("[data-go]");
+  if(go){ const id=go.dataset.go;
+    if(go.dataset.back){ const i=trail.lastIndexOf(id); if(i>=0) trail=trail.slice(0,i); selected=null; }
+    const n=N[id]; const v=viewFor(n);
+    if(v!==current && !go.closest("#view")) show(v);
+    select(id,{noHistory:!!go.dataset.back}); return; }
+  const vg = e.target.closest("[data-view-go]"); if(vg){ show(vg.dataset.viewGo); return; }
+  const tab = e.target.closest(".tab"); if(tab){ show(tab.dataset.view); return; }
+});
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+const VIEWS = {};
+
+VIEWS.pipeline = () => {
+  const steps = ["step1","step2","step3","step4","step5","step6","step7"].map(i=>N[i]);
+  return `<div class="view-head"><h2>Seven steps from photos to calories</h2>
+  <p>Steps 1–4 are finished. Step 5 is next. Click a step to see what it does, which files belong to it and what it produced.</p></div>
+  <div class="progress" aria-label="Progress: 4 of 7 steps done">${steps.map(s=>`<i class="${s.status==='done'?'done':s.status==='next'?'next':''}"></i>`).join("")}</div>
+  <div class="steps">${steps.map(s=>`
+    <button class="step" data-go="${s.id}" data-sel="${s.id}">
+      <div class="step-top"><span class="step-n">${s.n}</span>${statusChip(s.status)}</div>
+      <h3>${esc(s.title)}</h3><p>${esc(s.short)}</p>
+      <div class="outs">${s.outs.map(o=>`<code>${esc(o)}</code>`).join("")}</div>
+    </button>`).join("")}</div>
+  <div class="callout"><h3>Where things stand</h3>
+  <p><b>Winner:</b> YOLO11n, confidence 0.25, mAP@50 0.653 / mAP@50-95 0.475, 11.3 ms per image on GPU. Saved as <code>models/best.pt</code>.</p>
+  <p><b>Next:</b> build <code>pipeline/</code> for Step 5 (metric depth + MobileSAM + volume maths). Try the maths in the <button class="link" data-view-go="lab"><span class="dot d-step"></span>Calorie lab</button>.</p>
+  <p><b>Open issue:</b> 2 photos with a rotation tag (<button class="link" data-go="t_exif"><span class="dot d-term"></span>EXIF</button>). Fix the test one before Step 6; no retraining needed.</p></div>`;
+};
+
+const TREE = [
+  {id:"d_vfn"},
+  {id:"a_yolo",note:"train 3,576 · val 547 · test 1,016"},
+  {id:"root",kids:[
+    {id:"d_pre",kids:[{id:"nb"},{id:"a_classmap"},{id:"a_stats"},{id:"a_dup"},{id:"a_boxsize"},{id:"a_grid"}]},
+    {id:"d_data",kids:[{id:"a_nutri"}]},
+    {id:"d_model",kids:[{id:"f_config"},{id:"f_utils",fns:true},{id:"f_train",fns:true},{id:"f_bench",fns:true}]},
+    {id:"d_runs",kids:[{id:"a_runs8"},{id:"a_runs11"},{id:"a_resolved"}]},
+    {id:"d_models",kids:[{id:"a_best"},{id:"a_meta"}]},
+    {id:"d_reports",kids:[{id:"a_report"},{id:"a_sweep"}]},
+    {id:"d_plan"},
+    {id:"p_dir",kids:[{id:"p_depth"},{id:"p_seg"},{id:"p_vol"},{id:"p_nut"},{id:"p_predict"},{id:"p_eval"},{id:"p_handover"}]},
+    {id:"f_req"}
+  ]}
+];
+const ICON = {folder:"▸",file:"·",artifact:"◆",function:"ƒ"};
+function treeHTML(items){
+  return `<ul>${items.map(it=>{ const n=N[it.id];
+    let kids = it.kids ? treeHTML(it.kids) : "";
+    if(it.fns){ kids = `<ul>${n.links.Functions.map(f=>`<li><button class="tnode" data-go="${f}" data-sel="${f}"><span class="ico">ƒ</span>${esc(N[f].title)}<span class="note">${N[f].lines}</span></button></li>`).join("")}</ul>`; }
+    const cls = ["tnode", n.planned?"planned":"", n.outside?"outside":""].join(" ");
+    const note = it.note || (n.planned ? "planned" : n.outside ? "outside, next to Food_calorie_model" : "");
+    return `<li><button class="${cls}" data-go="${n.id}" data-sel="${n.id}"><span class="ico">${ICON[n.kind]||"·"}</span>${esc(n.title)}${note?`<span class="note">${esc(note)}</span>`:""}</button>${kids}</li>`;
+  }).join("")}</ul>`;
+}
+VIEWS.folders = () => `<div class="view-head"><h2>Folders and files</h2>
+  <p>Everything the Data Science team owns, plus the two big dataset folders next to it. Purple entries are planned for Steps 5–7. Python files are expanded to their functions.</p></div>
+  <div class="tree">${treeHTML(TREE)}</div>`;
+
+/* ---- function call graph ---- */
+const COLS = [
+  {file:"f_train", x:50, ids:["fn_t_main","fn_t_parse","fn_build_train","fn_t_seeds","fn_t_import"]},
+  {file:"f_utils", x:380, ids:["fn_load_config","fn_resolve_repo","fn_model_specs","fn_device","fn_inspect","fn_list_images","fn_infer_label","fn_write_yaml","fn_consts"]},
+  {file:"f_bench", x:710, ids:["fn_b_main","fn_b_parse","fn_b_import","fn_load_gt","fn_collect","fn_eval_conf","fn_iou","fn_prf","fn_latency","fn_b_report"]}
+];
+const BW=240, BH=30, GAP=14, TOPY=58;
+const POS={};
+COLS.forEach((c,ci)=>c.ids.forEach((id,i)=>{ POS[id]={x:c.x,y:TOPY+i*(BH+GAP),col:ci}; }));
+function callEdges(){
+  const E=[];
+  for(const id of Object.keys(POS)){ const n=N[id]; (n.links.Calls||[]).concat(n.links.Uses||[]).forEach(t=>{ if(POS[t] && !E.some(e=>e.a===id&&e.b===t)) E.push({a:id,b:t}); }); }
+  return E;
+}
+function edgePath(a,b){
+  const A=POS[a],B=POS[b]; const ay=A.y+BH/2, by=B.y+BH/2;
+  if(A.col===B.col){ // loop on the outer side
+    const left = A.col===0; const x = left? A.x : A.x+BW; const bulge = left? -36 : 36;
+    return `M${x},${ay} C${x+bulge},${ay} ${x+bulge},${by} ${x},${by}`;
+  }
+  const ax = A.col<B.col? A.x+BW : A.x; const bx = A.col<B.col? B.x : B.x+BW;
+  const mx=(ax+bx)/2; return `M${ax},${ay} C${mx},${ay} ${mx},${by} ${bx},${by}`;
+}
+VIEWS.functions = () => {
+  const E = callEdges();
+  const H = TOPY + 10*(BH+GAP) + 10;
+  return `<div class="view-head"><h2>Who calls whom</h2>
+  <p>Every function in the three Step 4 Python files. Click a box: green lines go to what it calls, amber lines come from what calls it. Both scripts lean on the same helpers in <code>utils.py</code> in the middle.</p></div>
+  <div class="graph-box"><svg id="fg" viewBox="0 0 1000 ${H}" width="1000" height="${H}" role="img" aria-label="Function call graph">
+    ${COLS.map(c=>`<text class="g-col" x="${c.x+BW/2}" y="22" text-anchor="middle">${esc(N[c.file].title.toUpperCase())}</text><text class="g-sub" x="${c.x+BW/2}" y="40" text-anchor="middle">${esc(N[c.file].path)}</text>`).join("")}
+    <g>${E.map(e=>`<path class="g-edge" data-a="${e.a}" data-b="${e.b}" d="${edgePath(e.a,e.b)}"/>`).join("")}</g>
+    ${Object.entries(POS).map(([id,p])=>{ const n=N[id]; return `<g class="g-node${n.main?" main":""}" data-go="${id}" data-sel="${id}" tabindex="0" role="button" aria-label="${esc(n.title)}">
+      <rect x="${p.x}" y="${p.y}" width="${BW}" height="${BH}" rx="6"/>
+      <text x="${p.x+10}" y="${p.y+19}">${esc(n.title)}</text>
+      <text x="${p.x+BW-8}" y="${p.y+19}" text-anchor="end" class="g-sub">${n.lines||""}</text></g>`; }).join("")}
+  </svg></div>
+  <div class="edge-key"><span style="--k:var(--accent)">calls (outgoing)</span><span style="--k:var(--warn)">called by (incoming)</span><span style="--k:var(--edge)">other calls</span></div>`;
+};
+
+/* ---- data flow ---- */
+const DF = [
+  {id:"d_vfn",x:10,y:150,cls:"data"},
+  {id:"nb",x:200,y:150,w:250},
+  {id:"a_yolo",x:500,y:60,cls:"data"},
+  {id:"a_classmap",x:500,y:240,cls:"data"},
+  {id:"a_nutri",x:500,y:400,cls:"data",w:230},
+  {id:"f_config",x:200,y:60},
+  {id:"f_train",x:700,y:20},
+  {id:"a_runs11",x:700,y:110,cls:"data",w:220},
+  {id:"f_bench",x:950,y:110},
+  {id:"a_best",x:950,y:210,cls:"data"},
+  {id:"a_report",x:950,y:290,cls:"data"},
+  {id:"p_predict",x:760,y:400,cls:"planned"},
+  {id:"p_eval",x:1000,y:400,cls:"planned"}
+];
+const DFE = [["d_vfn","nb"],["nb","a_yolo"],["nb","a_classmap"],["f_config","f_train"],["a_yolo","f_train"],["f_train","a_runs11"],["a_runs11","f_bench"],["a_yolo","f_bench"],["f_bench","a_best"],["f_bench","a_report"],["a_best","p_predict"],["a_nutri","p_predict"],["p_predict","p_eval"]];
+VIEWS.dataflow = () => {
+  const P={}; DF.forEach(d=>P[d.id]=Object.assign({w:190,h:34},d));
+  const ep=(a,b)=>{ const A=P[a],B=P[b]; let ax,ay,bx,by;
+    if(B.x>=A.x+A.w-4){ ax=A.x+A.w; ay=A.y+A.h/2; bx=B.x; by=B.y+B.h/2; const mx=(ax+bx)/2; return `M${ax},${ay} C${mx},${ay} ${mx},${by} ${bx},${by}`; }
+    ax=A.x+A.w/2; ay=A.y+A.h; bx=B.x+B.w/2; by=B.y; const my=(ay+by)/2; return `M${ax},${ay} C${ax},${my} ${bx},${my} ${bx},${by}`; };
+  return `<div class="view-head"><h2>How the data moves</h2>
+  <p>From the raw VFN download to the model file and, next, to calories. Amber boxes are data and outputs, white boxes are code, purple dashed boxes are planned. Click any box.</p></div>
+  <div class="graph-box"><svg viewBox="0 0 1200 450" width="1200" height="450" role="img" aria-label="Data flow diagram">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/></marker></defs>
+    <text class="g-col" x="10" y="130">STEPS 1–2</text><text class="g-col" x="500" y="385">STEP 3</text><text class="g-col" x="700" y="12">STEP 4</text><text class="g-col" x="760" y="385">STEPS 5–7 (PLANNED)</text>
+    ${DFE.map(([a,b])=>`<path class="g-edge" d="${ep(a,b)}" marker-end="url(#ar)"/>`).join("")}
+    ${Object.values(P).map(d=>{ const n=N[d.id]; return `<g class="g-node ${d.cls||""}" data-go="${d.id}" data-sel="${d.id}" tabindex="0" role="button" aria-label="${esc(n.title)}"><rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" rx="7"/><text x="${d.x+10}" y="${d.y+22}">${esc(n.title)}</text></g>`; }).join("")}
+  </svg></div>`;
+};
+
+/* ---- calorie lab ---- */
+const FOODS = {"avocado":[160,0.96,75],"bacon":[541,0.85,24],"baked_beans":[94,1.07,130],"baked_potato":[93,0.98,173],"broccoli":[35,0.55,90],"cabbage":[25,0.45,85],"carrot":[41,0.65,80],"cheese_burger":[263,0.62,165],"chicken_breast":[165,1.05,150],"chicken_tender":[238,0.85,120],"chicken_thigh":[209,1.04,135],"chips":[536,0.12,28],"french_fries":[312,0.45,117],"fried_egg":[196,1.03,46],"fried_rice":[174,0.78,180],"green_beans":[35,0.52,100],"hash_brown":[220,0.65,100],"mashed_potatoes":[113,0.92,175],"meat_loaf":[199,1.02,135],"pancake":[227,0.5,115],"pasta":[131,0.57,180],"pizza":[266,0.65,120],"pork_chop":[216,1.05,140],"shrimp":[99,0.9,100],"steak":[191,1.06,170],"waffle":[291,0.45,75],"white_rice":[130,0.73,158],"yeast_bread":[265,0.29,50]};
+const LAB = {food:"white_rice", area:90, h:2, Z:40, W:1000, fov:70, shape:0.78, method:"mask", derr:0};
+VIEWS.lab = () => `<div class="view-head"><h2>Calorie lab</h2>
+  <p>The Step 5 maths with real values from <code>nutrition_density_table.json</code>. The food is simplified to a flat-topped mound of one height. Move the camera and watch the pixel count change while the volume stays put.</p></div>
+  <div class="lab">
+    <div class="panel">
+      <h3>The scene</h3>
+      <div class="ctl"><label for="l-food">Food (YOLO label)</label><select id="l-food">${Object.keys(FOODS).map(k=>`<option value="${k}"${k===LAB.food?" selected":""}>${k}</option>`).join("")}</select></div>
+      <div class="ctl"><label for="l-area">Real footprint on the plate <output id="o-area"></output></label><input id="l-area" type="range" min="10" max="300" step="5" value="${LAB.area}"><small>How much plate the food covers, seen from above.</small></div>
+      <div class="ctl"><label for="l-h">Food height <output id="o-h"></output></label><input id="l-h" type="range" min="0.5" max="8" step="0.1" value="${LAB.h}"></div>
+      <div class="ctl"><label for="l-z">Camera to plate distance <output id="o-z"></output></label><input id="l-z" type="range" min="20" max="90" step="1" value="${LAB.Z}"><small>Depth Anything Metric would measure this for every pixel.</small></div>
+      <div class="ctl"><label>Food shape inside its YOLO box</label><div class="seg" id="l-shape">
+        <button data-v="1" aria-pressed="false">Rectangle 100%</button><button data-v="0.78" aria-pressed="true">Round 78%</button><button data-v="0.5" aria-pressed="false">Pizza slice 50%</button><button data-v="0.3" aria-pressed="false">Diagonal fish 30%</button></div></div>
+      <div class="ctl"><label>Which pixels count as food</label><div class="seg" id="l-method">
+        <button data-v="mask" aria-pressed="true">MobileSAM mask</button><button data-v="box" aria-pressed="false">Whole YOLO box</button></div>
+        <small>"Whole box" shows the worst case with no height filter: the plate corners get the food's height.</small></div>
+      <div class="ctl"><label for="l-derr">Depth model distance error <output id="o-derr"></output></label><input id="l-derr" type="range" min="-30" max="30" step="1" value="0"><small>What if the depth model is a bit wrong about distance?</small></div>
+      <svg class="scene" id="scene" viewBox="0 0 400 170" aria-label="Side view of camera, food and plate"></svg>
+    </div>
+    <div class="panel">
+      <h3>What the pipeline computes</h3>
+      <div class="big"><div><b id="r-kcal">0</b><span>kcal</span></div><div><b id="r-g">0</b><span>grams</span></div><div><b id="r-portion">–</b><span>portion</span></div></div>
+      <div class="calc" id="calc"></div>
+      <div id="lab-note"></div>
+    </div>
+  </div>`;
+function labCalc(){
+  const [kcal100,rho,serving] = FOODS[LAB.food];
+  const f = (LAB.W/2)/Math.tan((LAB.fov/2)*Math.PI/180);
+  const Ztrue = LAB.Z - LAB.h;                    // top of food is closer than the plate
+  const sTrue = Ztrue / f;                        // cm per pixel at food surface
+  const maskPx = LAB.area / (sTrue*sTrue);        // pixels the food covers in the photo
+  const boxPx = maskPx / LAB.shape;
+  const k = 1 + LAB.derr/100;                     // depth scale error
+  const Zest = Ztrue*k, Zplate = LAB.Z*k, hest = Zplate - Zest;
+  const sEst = Zest / f, pxArea = sEst*sEst;
+  const px = LAB.method==="mask" ? maskPx : boxPx;
+  const V = px * pxArea * hest;
+  const g = V * rho, kc = g * kcal100 / 100, ratio = g/serving;
+  const portion = ratio<0.8?"Small":ratio<=1.2?"Standard":"Large";
+  const boxSidePx = Math.sqrt(boxPx), widthCm = boxSidePx * Zplate / f;
+  const fallback = widthCm<2 || widthCm>40 || ratio<0.1 || ratio>5;
+  const trueV = LAB.area*LAB.h;
+  return {f,maskPx,boxPx,px,pxArea,hest,V,g,kc,portion,ratio,widthCm,fallback,trueV,serving,rho,kcal100,Zplate,Zest};
+}
+const fmt = (x,d=0)=>Number(x).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+function labUpdate(){
+  const r = labCalc();
+  $("#o-area").textContent = fmt(LAB.area)+" cm²";
+  $("#o-h").textContent = fmt(LAB.h,1)+" cm";
+  $("#o-z").textContent = fmt(LAB.Z)+" cm";
+  $("#o-derr").textContent = (LAB.derr>0?"+":"")+LAB.derr+" %";
+  $("#r-kcal").textContent = r.fallback? fmt(r.serving*r.kcal100/100) : fmt(r.kc);
+  $("#r-g").textContent = r.fallback? fmt(r.serving) : fmt(r.g);
+  $("#r-portion").textContent = r.fallback? "Check" : r.portion;
+  const rows = [
+    ["Focal length f","(W/2) / tan(35°), W = 1000 px", fmt(r.f,1)+" px"],
+    ["Food pixels in the photo","footprint ÷ (Z/f)²  — shrinks as the camera moves away", fmt(r.maskPx)+" px"],
+    ["Pixels counted", LAB.method==="mask"?"mask only":"whole box = food ÷ "+LAB.shape, fmt(r.px)+" px"],
+    ["Area of one pixel","(Z/f)², Z = "+fmt(r.Zest,1)+" cm", fmt(r.pxArea,5)+" cm²"],
+    ["Height","Z_plate − Z_food", fmt(r.hest,2)+" cm"],
+    ["Volume","Σ pixel area × height", fmt(r.V,0)+" cm³"],
+    ["Mass","volume × "+r.rho+" g/cm³", fmt(r.g,0)+" g"],
+    ["Energy","grams × "+r.kcal100+" / 100", fmt(r.kc,0)+" kcal"],
+    ["Portion","grams ÷ "+r.serving+" g serving = "+fmt(r.ratio,2), r.portion],
+    ["Size check","box width ≈ "+fmt(r.widthCm,1)+" cm, allowed 2–40", r.fallback?"FAIL":"OK"]
+  ];
+  $("#calc").innerHTML = rows.map(([a,b,c])=>`<div class="row"><div class="lbl">${a}<small>${esc(b)}</small></div><div class="val">${c}</div></div>`).join("");
+  const err = (r.V/r.trueV-1)*100;
+  let note = "";
+  if(r.fallback) note += `<div class="warnbox"><b>Fallback.</b> The numbers look implausible, so predict_meal would use the standard serving (${r.serving} g) and mark volume_source = "fallback".</div>`;
+  if(Math.abs(err)<0.5) note += `<div class="okbox"><b>Matches the true volume (${fmt(r.trueV)} cm³).</b> Try another camera distance: the pixel count changes, the volume doesn't.</div>`;
+  else note += `<div class="warnbox"><b>${err>0?"+":""}${fmt(err,0)}% vs the true volume (${fmt(r.trueV)} cm³).</b> ${LAB.method==="box"?"Counting the whole box adds the plate corners. ":""}${LAB.derr?"A "+Math.abs(LAB.derr)+"% distance error scales volume by about (1"+(LAB.derr>0?"+":"−")+Math.abs(LAB.derr)/100+")³.":""}</div>`;
+  $("#lab-note").innerHTML = note;
+  drawScene(r);
+}
+function drawScene(r){
+  const s=$("#scene"); const plateY=150; const scale=110/90; // px per cm vertically
+  const camY = plateY - LAB.Z*scale; const fw = Math.sqrt(LAB.area)*2.2; const fh = LAB.h*scale;
+  const cx=260;
+  s.innerHTML = `
+    <line x1="150" y1="${plateY}" x2="380" y2="${plateY}" stroke="var(--muted)" stroke-width="3"/>
+    <text x="384" y="${plateY+4}" font-size="11" fill="var(--muted)">plate</text>
+    <rect x="${cx-fw/2}" y="${plateY-fh}" width="${fw}" height="${fh}" rx="${Math.min(6,fh/2)}" fill="var(--accent)" opacity=".85"/>
+    <rect x="${cx-12}" y="${Math.max(4,camY-10)}" width="24" height="14" rx="3" fill="var(--ink)"/>
+    <line x1="${cx}" y1="${Math.max(18,camY+4)}" x2="${cx-fw/2-20}" y2="${plateY}" stroke="var(--edge)" stroke-dasharray="3 3"/>
+    <line x1="${cx}" y1="${Math.max(18,camY+4)}" x2="${cx+fw/2+20}" y2="${plateY}" stroke="var(--edge)" stroke-dasharray="3 3"/>
+    <line x1="40" y1="${Math.max(10,camY+4)}" x2="40" y2="${plateY}" stroke="var(--warn)" stroke-width="2"/>
+    <text x="48" y="${(Math.max(10,camY+4)+plateY)/2}" font-size="12" fill="var(--warn)">Z = ${LAB.Z} cm</text>
+    <text x="${cx+fw/2+6}" y="${plateY-fh/2+4}" font-size="11" fill="var(--accent)">${LAB.h} cm</text>`;
+}
+function bindLab(){
+  $("#l-food").onchange=e=>{LAB.food=e.target.value;labUpdate();};
+  $("#l-area").oninput=e=>{LAB.area=+e.target.value;labUpdate();};
+  $("#l-h").oninput=e=>{LAB.h=+e.target.value;labUpdate();};
+  $("#l-z").oninput=e=>{LAB.Z=+e.target.value;labUpdate();};
+  $("#l-derr").oninput=e=>{LAB.derr=+e.target.value;labUpdate();};
+  [["#l-shape","shape",Number],["#l-method","method",String]].forEach(([sel,key,cast])=>{
+    $(sel).onclick=e=>{const b=e.target.closest("button"); if(!b) return; LAB[key]=cast(b.dataset.v);
+      $(sel).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b?"true":"false")); labUpdate();};
+  });
+  labUpdate();
+}
+
+VIEWS.glossary = () => {
+  const terms = Object.values(N).filter(n=>n.kind==="term");
+  return `<div class="view-head"><h2>Glossary</h2><p>The words that come up in this project, each with a concrete example from our own numbers. Click one to see where it shows up in the code.</p></div>
+  <div class="gloss">${terms.map(t=>`<button data-go="${t.id}" data-sel="${t.id}"><b>${esc(t.title)}</b><span>${esc(t.plain.split(". ")[0])}.</span></button>`).join("")}</div>`;
+};
+
+/* ============================================================
+   ROUTING + HIGHLIGHT
+   ============================================================ */
+function highlight(){
+  document.querySelectorAll("[data-sel]").forEach(el=>el.classList.toggle("sel", el.dataset.sel===selected));
+  const fg = document.getElementById("fg");
+  if(fg){
+    const has = selected && POS[selected];
+    const near = new Set(has?[selected]:[]);
+    fg.querySelectorAll(".g-edge").forEach(p=>{
+      const out = has && p.dataset.a===selected, inn = has && p.dataset.b===selected;
+      p.classList.toggle("hot", out); p.classList.toggle("in", inn); p.classList.toggle("dim", has && !out && !inn);
+      if(out) near.add(p.dataset.b); if(inn) near.add(p.dataset.a);
+    });
+    fg.querySelectorAll(".g-node").forEach(g=>g.classList.toggle("dim", has && !near.has(g.dataset.sel)));
+  }
+}
+function show(v){
+  if(!VIEWS[v]) v="pipeline";
+  current=v;
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.view===v?"true":"false"));
+  $("#view").innerHTML = VIEWS[v]();
+  if(v==="lab") bindLab();
+  if(location.hash.slice(1)!==v){ try{ window.history.replaceState(null,"","#"+v); }catch(_){ location.hash=v; } }
+  highlight();
+}
+document.addEventListener("keydown",e=>{ const g=e.target.closest&&e.target.closest(".g-node"); if(g&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); select(g.dataset.go);} });
+window.addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v!==current) show(v); });
+
+/* search */
+const q=$("#q"), res=$("#results");
+q.addEventListener("input",()=>{
+  const s=q.value.trim().toLowerCase(); if(!s){res.hidden=true;return;}
+  const hits=Object.values(N).filter(n=>(n.title+" "+(n.path||"")+" "+(n.plain||"")).toLowerCase().includes(s))
+    .sort((a,b)=>(a.title.toLowerCase().includes(s)?0:1)-(b.title.toLowerCase().includes(s)?0:1)).slice(0,12);
+  res.innerHTML = hits.length? hits.map(n=>`<button data-go="${n.id}"><span class="chip k-${n.kind}">${KIND_LABEL[n.kind]}</span>${esc(n.title)}</button>`).join("") : `<div style="padding:10px;color:var(--muted)">Nothing matches "${esc(q.value)}".</div>`;
+  res.hidden=false;
+});
+res.addEventListener("click",()=>{res.hidden=true;q.value="";});
+document.addEventListener("click",e=>{ if(!e.target.closest(".search")) res.hidden=true; });
+
+/* boot */
+const start = location.hash.slice(1);
+show(VIEWS[start]?start:"pipeline");
+select(start==="functions"?"fn_b_main":start==="folders"?"root":start==="lab"?"step5":"step4",{noHistory:true});
+</script>

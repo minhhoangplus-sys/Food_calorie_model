@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Step 4 Complete Visual Guide — config.yaml, utils.py, train_yolo.py, benchmark_val.py</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111c33;
+      --surface-2: #192744;
+      --border: #2a3b5c;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --purple: #a78bfa;
+      --rose: #fb7185;
+      --code-bg: #070d19;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #070d19;
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+    }
+
+    aside h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+      border: none;
+      padding: 0;
+    }
+
+    aside a {
+      display: block;
+      color: var(--text);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      margin-bottom: 3px;
+    }
+
+    aside a:hover {
+      background: var(--surface);
+      color: var(--accent);
+    }
+
+    aside a.sub {
+      padding-left: 20px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    button.ctrl {
+      flex: 1;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    button.ctrl:hover { border-color: var(--accent); color: var(--accent); }
+
+    main {
+      max-width: 1040px;
+      padding: 36px 46px 90px;
+    }
+
+    h1 { font-size: 2.05rem; margin: 0 0 8px; color: #f8fafc; }
+    h2 {
+      font-size: 1.5rem;
+      margin-top: 48px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      color: #f8fafc;
+    }
+    h3 { font-size: 1.15rem; margin-top: 28px; color: var(--accent); }
+    h4 { font-size: 1rem; margin: 14px 0 6px; color: #f8fafc; }
+    p { margin: 10px 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.87em;
+      color: #bae6fd;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 12px 0;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .b-blue { background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    .b-green { background: rgba(52,211,153,0.16); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+    .b-purple { background: rgba(167,139,250,0.16); color: var(--purple); border: 1px solid rgba(167,139,250,0.35); }
+    .b-amber { background: rgba(251,191,36,0.16); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); }
+    .b-rose { background: rgba(251,113,133,0.16); color: var(--rose); border: 1px solid rgba(251,113,133,0.35); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin: 16px 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(56,189,248,0.08);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+    }
+    .callout.warn { border-left-color: var(--amber); background: rgba(251,191,36,0.08); }
+    .callout.good { border-left-color: var(--green); background: rgba(52,211,153,0.08); }
+    .callout.danger { border-left-color: var(--rose); background: rgba(251,113,133,0.08); }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 18px 0;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 12px 0;
+    }
+    details[open] { border-color: #3b527d; }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #f8fafc;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "▾";
+      color: var(--accent);
+      font-size: 1rem;
+      transition: transform 0.15s ease;
+    }
+    details[open] summary::after { transform: rotate(180deg); }
+
+    .fn-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+      font-size: 0.82rem;
+    }
+    .fn-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+      color: #cbd5e1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.89rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface-2); color: #f8fafc; }
+    tr:nth-child(even) td { background: rgba(17,28,51,0.55); }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 24px 18px 60px; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="btn-row">
+      <button class="ctrl" onclick="toggleAll(true)">Expand All</button>
+      <button class="ctrl" onclick="toggleAll(false)">Collapse All</button>
+    </div>
+
+    <h2>Big Picture</h2>
+    <a href="#overview">0. Complete Workflow Graph</a>
+    <a href="#yaml-role">0.1 What config.yaml Really Is</a>
+
+    <h2>1. utils.py (Toolbox)</h2>
+    <a href="#utils">Overview &amp; Analogy</a>
+    <a class="sub" href="#utils-paths">How Paths Work (REPO_ROOT)</a>
+    <a class="sub" href="#utils-pitfall">Fixing the `path: .` Bug</a>
+    <a class="sub" href="#utils-fns">Every Function Explained</a>
+
+    <h2>2. train_yolo.py (Trainer)</h2>
+    <a href="#train">Overview &amp; Flowchart</a>
+    <a class="sub" href="#train-transfer">Transfer Learning (80 &rarr; 28)</a>
+    <a class="sub" href="#train-hyper">Every Hyperparameter</a>
+    <a class="sub" href="#train-fns">Every Function Explained</a>
+
+    <h2>3. benchmark_val.py (Judge)</h2>
+    <a href="#bench">Overview &amp; Flowchart</a>
+    <a class="sub" href="#bench-lock">Test-Set Lock</a>
+    <a class="sub" href="#bench-gt">YOLO Labels &rarr; Pixels</a>
+    <a class="sub" href="#bench-latency">GPU vs CPU Latency</a>
+    <a class="sub" href="#bench-iou">IoU &amp; 1-to-1 Matching</a>
+    <a class="sub" href="#bench-sweep">Why 10 Confidence Cutoffs?</a>
+    <a class="sub" href="#bench-fns">Every Function Explained</a>
+    <a class="sub" href="#bench-results">Your Actual Results</a>
+  </aside>
+
+  <main>
+    <h1>Step 4 Complete Visual Code Guide</h1>
+    <p style="color: var(--muted);">
+      A beginner-friendly, zero-guesswork explanation of <code>config.yaml</code>, <code>utils.py</code>,
+      <code>train_yolo.py</code>, and <code>benchmark_val.py</code> — including workflow graphs, real examples, and every function line by line.
+    </p>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 0: BIG PICTURE -->
+    <!-- ================================================================== -->
+    <h2 id="overview">0. The Big Picture: Complete Step 4 Workflow Graph</h2>
+    <p>
+      Imagine Step 4 as a <strong>cooking competition</strong> between two AI chefs (<code>YOLOv8n</code> and <code>YOLO11n</code>):
+      you want to know which chef is better at spotting your <strong>28 foods</strong> on a plate, and how fast they work.
+    </p>
+    <ul>
+      <li><code>config.yaml</code> = <strong>The Rulebook</strong> (exact ingredients, oven temperature, time limit).</li>
+      <li><code>utils.py</code> = <strong>Shared Kitchen Tools</strong> (finds the fridge/pantry, checks that all ingredients exist).</li>
+      <li><code>train_yolo.py</code> = <strong>Training Camp</strong> (teaches both chefs using the exact same 3,576 training photos).</li>
+      <li><code>benchmark_val.py</code> = <strong>The Judge</strong> (tests both chefs on 547 unseen validation photos, clocks their speed, and crowns the winner).</li>
+    </ul>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 940 310" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, sans-serif;">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+          </marker>
+          <marker id="arr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+          </marker>
+        </defs>
+
+        <!-- config.yaml -->
+        <rect x="20" y="25" width="185" height="78" rx="10" fill="#192744" stroke="#fbbf24" stroke-width="2"/>
+        <text x="112" y="52" text-anchor="middle" fill="#fbbf24" font-weight="700" font-size="14">config.yaml</text>
+        <text x="112" y="72" text-anchor="middle" fill="#cbd5e1" font-size="11">Paths, models, epochs=80,</text>
+        <text x="112" y="88" text-anchor="middle" fill="#cbd5e1" font-size="11">conf 0.15..0.60, seed=42</text>
+
+        <!-- yolo_dataset -->
+        <rect x="20" y="195" width="185" height="85" rx="10" fill="#192744" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="112" y="220" text-anchor="middle" fill="#f8fafc" font-weight="700" font-size="13">../yolo_dataset/</text>
+        <text x="112" y="240" text-anchor="middle" fill="#94a3b8" font-size="11">train: 3,576 images</text>
+        <text x="112" y="256" text-anchor="middle" fill="#94a3b8" font-size="11">val: 547 images</text>
+        <text x="112" y="272" text-anchor="middle" fill="#fb7185" font-size="11">test: 1,016 (LOCKED!)</text>
+
+        <!-- utils.py -->
+        <rect x="260" y="105" width="175" height="90" rx="10" fill="#111c33" stroke="#38bdf8" stroke-width="2"/>
+        <text x="347" y="132" text-anchor="middle" fill="#38bdf8" font-weight="700" font-size="14">utils.py</text>
+        <text x="347" y="152" text-anchor="middle" fill="#cbd5e1" font-size="11">Anchors paths to</text>
+        <text x="347" y="168" text-anchor="middle" fill="#cbd5e1" font-size="11">Food_calorie_model/</text>
+        <text x="347" y="184" text-anchor="middle" fill="#34d399" font-size="11">Fixes `path: .` YAML</text>
+
+        <!-- train_yolo.py -->
+        <rect x="490" y="25" width="190" height="95" rx="10" fill="#111c33" stroke="#34d399" stroke-width="2"/>
+        <text x="585" y="50" text-anchor="middle" fill="#34d399" font-weight="700" font-size="14">train_yolo.py</text>
+        <text x="585" y="70" text-anchor="middle" fill="#cbd5e1" font-size="11">1. Trains YOLOv8n (80 ep)</text>
+        <text x="585" y="86" text-anchor="middle" fill="#cbd5e1" font-size="11">2. Trains YOLO11n (72 ep)</text>
+        <text x="585" y="102" text-anchor="middle" fill="#94a3b8" font-size="11">Saves runs/detect/*/best.pt</text>
+
+        <!-- benchmark_val.py -->
+        <rect x="490" y="180" width="190" height="100" rx="10" fill="#111c33" stroke="#a78bfa" stroke-width="2"/>
+        <text x="585" y="205" text-anchor="middle" fill="#a78bfa" font-weight="700" font-size="14">benchmark_val.py</text>
+        <text x="585" y="225" text-anchor="middle" fill="#cbd5e1" font-size="11">1. Checks mAP on val (547)</text>
+        <text x="585" y="241" text-anchor="middle" fill="#cbd5e1" font-size="11">2. Times GPU &amp; CPU speed</text>
+        <text x="585" y="257" text-anchor="middle" fill="#cbd5e1" font-size="11">3. Sweeps conf 0.15..0.60</text>
+        <text x="585" y="273" text-anchor="middle" fill="#34d399" font-size="11">4. Picks &amp; exports winner</text>
+
+        <!-- Outputs -->
+        <rect x="735" y="150" width="185" height="130" rx="10" fill="#192744" stroke="#34d399" stroke-width="2"/>
+        <text x="827" y="176" text-anchor="middle" fill="#34d399" font-weight="700" font-size="13">Final Outputs</text>
+        <text x="748" y="198" fill="#f8fafc" font-size="11">• models/best.pt</text>
+        <text x="748" y="216" fill="#f8fafc" font-size="11">• models/model_meta.json</text>
+        <text x="748" y="234" fill="#f8fafc" font-size="11">• reports/val_conf_sweep.csv</text>
+        <text x="748" y="252" fill="#f8fafc" font-size="11">• reports/val_benchmark_</text>
+        <text x="758" y="266" fill="#f8fafc" font-size="11">report.md</text>
+
+        <!-- Arrows -->
+        <line x1="205" y1="64" x2="256" y2="128" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="205" y1="238" x2="256" y2="175" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="435" y1="130" x2="486" y2="75" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="435" y1="168" x2="486" y2="222" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="585" y1="120" x2="585" y2="176" stroke="#34d399" stroke-width="2" marker-end="url(#arr-g)"/>
+        <line x1="680" y1="225" x2="731" y2="225" stroke="#34d399" stroke-width="2" marker-end="url(#arr-g)"/>
+      </svg>
+      <div class="diagram-caption">End-to-end data &amp; control flow across all Step 4 files.</div>
+    </div>
+
+    <h3 id="yaml-role">0.1 What <code>config.yaml</code> Really Is (And Why Python Needs It)</h3>
+    <p>
+      A <code>.yaml</code> file is <strong>passive</strong> — it cannot execute anything by itself. Think of it like a
+      restaurant menu or settings file. Instead of hardcoding numbers like <code>epochs = 80</code> deep inside Python code,
+      we put all numbers in <code>config.yaml</code> so you can change settings in one place.
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h4 style="color: var(--green);">What you CAN change freely</h4>
+        <ul>
+          <li>Values: <code>epochs: 80</code> &rarr; <code>100</code>, <code>batch: 16</code> &rarr; <code>8</code></li>
+          <li>Adding/uncommenting models under <code>models:</code> (e.g., <code>yolo26n: "yolo26n.pt"</code>)</li>
+          <li>Comments starting with <code>#</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4 style="color: var(--rose);">What you MUST NOT break</h4>
+        <ul>
+          <li><strong>Key names:</strong> Python looks for exact keys like <code>cfg["training"]["epochs"]</code>. Renaming a key causes a <code>KeyError</code>.</li>
+          <li><strong>Indentation:</strong> Always use spaces (2 spaces), never Tab characters.</li>
+          <li><strong><code>benchmark.split</code>:</strong> Must stay <code>"val"</code> (the script rejects <code>"test"</code>).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 1: utils.py -->
+    <!-- ================================================================== -->
+    <h2 id="utils">1. <code>Modeling/utils.py</code> — The Shared Toolbox</h2>
+    <p>
+      <span class="badge b-blue">153 lines</span>
+      Both <code>train_yolo.py</code> and <code>benchmark_val.py</code> need to do the exact same setup work:
+      read <code>config.yaml</code>, find where the images live, and detect your GPU.
+      Putting these helpers in <code>utils.py</code> guarantees both scripts behave 100% consistently.
+    </p>
+
+    <h3 id="utils-paths">1.1 How Python Knows Where <code>reports/</code>, <code>models/</code>, and <code>../yolo_dataset/</code> Are</h3>
+    <p>
+      You noticed that <code>config.yaml</code> is inside <code>Modeling/</code>, yet it says <code>reports_dir: "reports"</code>
+      even though <code>reports/</code> is NOT inside <code>Modeling/</code>! Here is why that works:
+    </p>
+    <p>
+      <code>utils.py</code> ignores which folder your terminal happens to be in, and instead calculates the project root
+      from its own file location on line 10:
+    </p>
+    <pre>REPO_ROOT = Path(__file__).resolve().parent.parent</pre>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 220" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: ui-monospace, monospace;">
+        <rect x="20" y="20" width="275" height="54" rx="8" fill="#192744" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="34" y="42" fill="#94a3b8" font-size="11">__file__</text>
+        <text x="34" y="60" fill="#bae6fd" font-size="12">.../Food_calorie_model/Modeling/utils.py</text>
+
+        <text x="310" y="52" fill="#38bdf8" font-size="16">&rarr; .parent &rarr;</text>
+
+        <rect x="425" y="20" width="220" height="54" rx="8" fill="#192744" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="439" y="42" fill="#94a3b8" font-size="11">.parent</text>
+        <text x="439" y="60" fill="#bae6fd" font-size="12">.../Food_calorie_model/Modeling</text>
+
+        <text x="658" y="52" fill="#38bdf8" font-size="16">&rarr; .parent &rarr;</text>
+
+        <rect x="765" y="20" width="140" height="54" rx="8" fill="#111c33" stroke="#34d399" stroke-width="2"/>
+        <text x="779" y="42" fill="#34d399" font-size="11" font-weight="700">REPO_ROOT</text>
+        <text x="779" y="60" fill="#f8fafc" font-size="12">Food_calorie_model/</text>
+
+        <!-- Resolved paths -->
+        <rect x="20" y="108" width="210" height="88" rx="8" fill="#111c33" stroke="#2a3b5c"/>
+        <text x="34" y="132" fill="#fbbf24" font-size="12">"reports"</text>
+        <text x="34" y="152" fill="#94a3b8" font-size="11">REPO_ROOT / "reports"</text>
+        <text x="34" y="176" fill="#34d399" font-size="11">Food_calorie_model/reports</text>
+
+        <rect x="245" y="108" width="210" height="88" rx="8" fill="#111c33" stroke="#2a3b5c"/>
+        <text x="259" y="132" fill="#fbbf24" font-size="12">"models"</text>
+        <text x="259" y="152" fill="#94a3b8" font-size="11">REPO_ROOT / "models"</text>
+        <text x="259" y="176" fill="#34d399" font-size="11">Food_calorie_model/models</text>
+
+        <rect x="470" y="108" width="210" height="88" rx="8" fill="#111c33" stroke="#2a3b5c"/>
+        <text x="484" y="132" fill="#fbbf24" font-size="12">"runs/detect"</text>
+        <text x="484" y="152" fill="#94a3b8" font-size="11">REPO_ROOT / "runs/detect"</text>
+        <text x="484" y="176" fill="#34d399" font-size="11">Food_calorie_model/runs/detect</text>
+
+        <rect x="695" y="108" width="210" height="88" rx="8" fill="#111c33" stroke="#2a3b5c"/>
+        <text x="709" y="132" fill="#fbbf24" font-size="12">"../yolo_dataset/data.yaml"</text>
+        <text x="709" y="152" fill="#94a3b8" font-size="11">.. goes 1 level UP</text>
+        <text x="709" y="176" fill="#34d399" font-size="11">group project/yolo_dataset/</text>
+      </svg>
+      <div class="diagram-caption">How <code>resolve_repo_path()</code> turns short strings in <code>config.yaml</code> into exact folders.</div>
+    </div>
+
+    <h3 id="utils-pitfall">1.2 Why <code>runs/resolved_data.yaml</code> Exists (Fixing the <code>path: .</code> Pitfall)</h3>
+    <p>
+      Inside <code>../yolo_dataset/data.yaml</code>, line 1 says <code>path: .</code> (meaning "look in the current folder").
+      If you pass <code>../yolo_dataset/data.yaml</code> directly to Ultralytics while your terminal is inside <code>Food_calorie_model/</code>,
+      Ultralytics can mistakenly look for <code>Food_calorie_model/images/train</code> and crash with <em>"Dataset not found"</em>.
+    </p>
+    <p>
+      To prevent that forever, <code>inspect_dataset()</code> resolves the true absolute path
+      (<code>&lt;workspace&gt;/yolo_dataset</code>), and <code>write_resolved_data_yaml()</code> writes a clean copy
+      to <code>Food_calorie_model/runs/resolved_data.yaml</code> with that absolute path baked in.
+    </p>
+
+    <h3 id="utils-fns">1.3 Every Function in <code>utils.py</code> (Click to Expand)</h3>
+
+    <details open>
+      <summary><span><code>load_config(config_path)</code> &amp; <code>resolve_repo_path(path_str)</code></span><span class="badge b-blue">Lines 15–32</span></summary>
+      <div class="fn-meta">
+        <span class="fn-pill"><strong>Input:</strong> path to YAML or relative string</span>
+        <span class="fn-pill"><strong>Output:</strong> Python <code>dict</code> or absolute <code>Path</code></span>
+      </div>
+      <p>Reads <code>Modeling/config.yaml</code> using <code>yaml.safe_load()</code>, verifies it's a valid dictionary, and joins any relative path onto <code>REPO_ROOT</code> (<code>Food_calorie_model/</code>).</p>
+    </details>
+
+    <details>
+      <summary><span><code>_list_images(img_dir)</code> &amp; <code>_infer_label_dir(...)</code></span><span class="badge b-blue">Lines 35–52</span></summary>
+      <div class="fn-meta">
+        <span class="fn-pill"><strong>Input:</strong> folder path</span>
+        <span class="fn-pill"><strong>Output:</strong> sorted image list / matching <code>labels/</code> folder</span>
+      </div>
+      <p>
+        <code>_list_images</code> collects all <code>.jpg</code>, <code>.jpeg</code>, and <code>.png</code> files in sorted order (so results are deterministic).
+        <code>_infer_label_dir</code> swaps the word <code>images</code> for <code>labels</code> in the path (e.g., <code>images/val</code> &rarr; <code>labels/val</code>).
+      </p>
+    </details>
+
+    <details>
+      <summary><span><code>inspect_dataset(data_yaml_path)</code> &amp; <code>write_resolved_data_yaml(...)</code></span><span class="badge b-blue">Lines 55–125</span></summary>
+      <div class="fn-meta">
+        <span class="fn-pill"><strong>Input:</strong> <code>../yolo_dataset/data.yaml</code></span>
+        <span class="fn-pill"><strong>Output:</strong> verified counts + <code>runs/resolved_data.yaml</code></span>
+      </div>
+      <p>
+        Checks that <code>images/train</code> and <code>images/val</code> actually exist on disk before training starts, counts images
+        (3,576 train / 547 val), extracts <code>nc: 28</code> and class names, and prepares the fixed YAML payload with an absolute <code>path</code>.
+      </p>
+    </details>
+
+    <details>
+      <summary><span><code>resolve_model_specs(cfg, cli_models)</code> &amp; <code>resolve_device(cfg_device)</code></span><span class="badge b-blue">Lines 128–153</span></summary>
+      <div class="fn-meta">
+        <span class="fn-pill"><strong>Input:</strong> config + optional CLI flags</span>
+        <span class="fn-pill"><strong>Output:</strong> list of <code>(tag, weights)</code> + <code>"0"</code> or <code>"cpu"</code></span>
+      </div>
+      <p>
+        <code>resolve_model_specs</code> builds the list of models to run (default: <code>[("yolov8n", "yolov8n.pt"), ("yolo11n", "yolo11n.pt")]</code>).
+        <code>resolve_device</code> lazily imports <code>torch</code> only when needed and picks GPU <code>"0"</code> if CUDA is available, otherwise <code>"cpu"</code>.
+      </p>
+    </details>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 2: train_yolo.py -->
+    <!-- ================================================================== -->
+    <h2 id="train">2. <code>Modeling/train_yolo.py</code> — The Controlled Trainer</h2>
+    <p>
+      <span class="badge b-green">199 lines</span>
+      Runs a <strong>fair, repeatable experiment</strong>: trains each model one after another with identical random seeds,
+      identical image augmentations, and identical optimizer settings.
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 155" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, sans-serif;">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+          </marker>
+        </defs>
+        <rect x="10" y="35" width="135" height="72" rx="8" fill="#192744" stroke="#38bdf8"/>
+        <text x="77" y="60" text-anchor="middle" fill="#f8fafc" font-weight="700" font-size="12">1. Setup &amp; Check</text>
+        <text x="77" y="78" text-anchor="middle" fill="#94a3b8" font-size="10">Load config.yaml +</text>
+        <text x="77" y="93" text-anchor="middle" fill="#94a3b8" font-size="10">inspect_dataset()</text>
+
+        <rect x="170" y="35" width="130" height="72" rx="8" fill="#192744" stroke="#fbbf24"/>
+        <text x="235" y="60" text-anchor="middle" fill="#fbbf24" font-weight="700" font-size="12">2. --dry-run?</text>
+        <text x="235" y="78" text-anchor="middle" fill="#cbd5e1" font-size="10">If YES: print plan</text>
+        <text x="235" y="93" text-anchor="middle" fill="#cbd5e1" font-size="10">&amp; exit cleanly</text>
+
+        <rect x="325" y="35" width="130" height="72" rx="8" fill="#111c33" stroke="#34d399"/>
+        <text x="390" y="60" text-anchor="middle" fill="#34d399" font-weight="700" font-size="12">3. Reset Seed</text>
+        <text x="390" y="78" text-anchor="middle" fill="#cbd5e1" font-size="10">seed=42 before</text>
+        <text x="390" y="93" text-anchor="middle" fill="#cbd5e1" font-size="10">EACH model</text>
+
+        <rect x="480" y="25" width="215" height="92" rx="8" fill="#111c33" stroke="#34d399" stroke-width="2"/>
+        <text x="587" y="48" text-anchor="middle" fill="#34d399" font-weight="700" font-size="12">4. Transfer Learning Loop</text>
+        <text x="587" y="67" text-anchor="middle" fill="#cbd5e1" font-size="10">YOLO(weights) &rarr; model.train()</text>
+        <text x="587" y="83" text-anchor="middle" fill="#cbd5e1" font-size="10">Up to 80 epochs, patience=15</text>
+        <text x="587" y="99" text-anchor="middle" fill="#94a3b8" font-size="10">Saves runs/detect/*/best.pt</text>
+
+        <rect x="720" y="35" width="185" height="72" rx="8" fill="#192744" stroke="#a78bfa"/>
+        <text x="812" y="60" text-anchor="middle" fill="#a78bfa" font-weight="700" font-size="12">5. Free GPU VRAM</text>
+        <text x="812" y="78" text-anchor="middle" fill="#cbd5e1" font-size="10">del model + empty_cache()</text>
+        <text x="812" y="93" text-anchor="middle" fill="#cbd5e1" font-size="10">Then loop to next model</text>
+
+        <line x1="145" y1="71" x2="166" y2="71" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+        <line x1="300" y1="71" x2="321" y2="71" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+        <line x1="455" y1="71" x2="476" y2="71" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+        <line x1="695" y1="71" x2="716" y2="71" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+      </svg>
+      <div class="diagram-caption">Execution flow of <code>train_yolo.py</code>.</div>
+    </div>
+
+    <h3 id="train-transfer">2.1 What Happens Inside <code>YOLO(weights)</code> &amp; <code>model.train(...)</code></h3>
+    <p>
+      Training a neural network from zero random weights on 3,576 images would fail badly.
+      Instead, line 150 loads <code>yolov8n.pt</code> (or <code>yolo11n.pt</code>), which was already trained on 118,000 COCO photos.
+      When <code>model.train()</code> sees <code>nc: 28</code> in <code>resolved_data.yaml</code>, Ultralytics:
+    </p>
+    <ul>
+      <li><strong>Keeps the "eyes" (backbone):</strong> Layers that already know how to spot edges, curves, shadows, and textures.</li>
+      <li><strong>Replaces the "brain output" (detection head):</strong> Swaps the 80 general COCO classes for a brand-new <strong>28-class food head</strong> and fine-tunes the whole network on your plates.</li>
+      <li><strong>Checks <code>val</code> every epoch:</strong> After each pass through all 3,576 training photos, it scores itself on the 547 <code>val</code> photos. Only the highest-scoring epoch overwrites <code>weights/best.pt</code>.</li>
+    </ul>
+
+    <h3 id="train-hyper">2.2 Every Hyperparameter Explained</h3>
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Value</th><th>Why It's Set Like This</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>imgsz</code></td><td><code>640</code></td><td>Standard YOLO resolution (640&times;640 px): sharp enough for food sides like broccoli/carrots, fast on 8 GB VRAM.</td></tr>
+        <tr><td><code>batch</code></td><td><code>16</code></td><td>Looks at 16 plates per weight update (~224 steps/epoch). Fits comfortably in your RTX 4060 8 GB VRAM.</td></tr>
+        <tr><td><code>epochs</code> / <code>patience</code></td><td><code>80</code> / <code>15</code></td><td>Max 80 rounds. If <code>val</code> mAP doesn't beat its personal best for 15 rounds straight, training stops early (this stopped <code>yolo11n</code> at epoch 72).</td></tr>
+        <tr><td><code>optimizer</code> / <code>lr0</code> / <code>cos_lr</code></td><td><code>AdamW</code> / <code>0.001</code> / <code>True</code></td><td><code>AdamW</code> adapts well for fine-tuning; <code>cos_lr</code> smoothly shrinks learning rate along a cosine curve so weights settle cleanly.</td></tr>
+        <tr><td><code>seed</code> / <code>deterministic</code></td><td><code>42</code> / <code>True</code></td><td>Forces identical random shuffling and augmentation order for both models (scientific fairness).</td></tr>
+        <tr><td><code>fliplr</code>, <code>scale</code>, <code>hsv_*</code></td><td><code>0.5</code>, <code>0.5</code>, <code>0.015/0.7/0.4</code></td><td><strong>Data augmentation (train only):</strong> mirrors plates, zooms &plusmn;50%, and varies hue/saturation/brightness so the model works under any restaurant/home lighting.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="train-fns">2.3 Every Function in <code>train_yolo.py</code></h3>
+    <details>
+      <summary><span><code>parse_args()</code> &amp; <code>build_train_params(cfg, args)</code></span><span class="badge b-green">Lines 30–62, 89–100</span></summary>
+      <p>Parses CLI flags (<code>--models</code>, <code>--epochs</code>, <code>--batch</code>, <code>--imgsz</code>, <code>--device</code>, <code>--dry-run</code>) and lets them override values from <code>config.yaml</code> without editing files.</p>
+    </details>
+    <details>
+      <summary><span><code>_reset_seeds(seed)</code> &amp; <code>_import_runtime_deps()</code></span><span class="badge b-green">Lines 65–86</span></summary>
+      <p><code>_reset_seeds</code> resets Python, NumPy, and PyTorch/CUDA RNGs to <code>42</code> before each model. <code>_import_runtime_deps</code> imports <code>torch</code> and <code>YOLO</code> lazily and prints a helpful <code>pip install -r requirements-ds.txt</code> message if missing.</p>
+    </details>
+    <details>
+      <summary><span><code>main()</code></span><span class="badge b-green">Lines 103–195</span></summary>
+      <p>Coordinates setup, handles <code>--dry-run</code>, writes <code>runs/resolved_data.yaml</code>, trains each model in a loop with timing, frees GPU VRAM between runs, and prints the final training summary.</p>
+    </details>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 3: benchmark_val.py -->
+    <!-- ================================================================== -->
+    <h2 id="bench">3. <code>Modeling/benchmark_val.py</code> — The Judge &amp; Exporter</h2>
+    <p>
+      <span class="badge b-purple">651 lines</span>
+      Now that both chefs are trained, <code>benchmark_val.py</code> grades them fairly on the <strong>547 validation photos</strong>
+      across three dimensions: <strong>Accuracy</strong>, <strong>Speed</strong>, and <strong>Confidence Cutoff</strong>.
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 165" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, sans-serif;">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+          </marker>
+        </defs>
+        <rect x="10" y="30" width="145" height="90" rx="8" fill="#192744" stroke="#fb7185"/>
+        <text x="82" y="55" text-anchor="middle" fill="#fb7185" font-weight="700" font-size="12">1. Test Lock + GT</text>
+        <text x="82" y="75" text-anchor="middle" fill="#cbd5e1" font-size="10">Enforce split=="val"</text>
+        <text x="82" y="91" text-anchor="middle" fill="#cbd5e1" font-size="10">Load 547 GT boxes</text>
+        <text x="82" y="107" text-anchor="middle" fill="#94a3b8" font-size="10">into pixel [x1,y1,x2,y2]</text>
+
+        <rect x="180" y="30" width="150" height="90" rx="8" fill="#111c33" stroke="#a78bfa"/>
+        <text x="255" y="55" text-anchor="middle" fill="#a78bfa" font-weight="700" font-size="12">2. model.val()</text>
+        <text x="255" y="75" text-anchor="middle" fill="#cbd5e1" font-size="10">Precision, Recall,</text>
+        <text x="255" y="91" text-anchor="middle" fill="#cbd5e1" font-size="10">mAP@50 &amp; mAP@50-95</text>
+        <text x="255" y="107" text-anchor="middle" fill="#94a3b8" font-size="10">(per model)</text>
+
+        <rect x="355" y="30" width="150" height="90" rx="8" fill="#111c33" stroke="#38bdf8"/>
+        <text x="430" y="55" text-anchor="middle" fill="#38bdf8" font-weight="700" font-size="12">3. Latency Timing</text>
+        <text x="430" y="75" text-anchor="middle" fill="#cbd5e1" font-size="10">batch=1 (1 photo)</text>
+        <text x="430" y="91" text-anchor="middle" fill="#cbd5e1" font-size="10">GPU (100) + CPU (20)</text>
+        <text x="430" y="107" text-anchor="middle" fill="#34d399" font-size="10">Target &lt; 100 ms</text>
+
+        <rect x="530" y="30" width="175" height="90" rx="8" fill="#111c33" stroke="#fbbf24"/>
+        <text x="617" y="55" text-anchor="middle" fill="#fbbf24" font-weight="700" font-size="12">4. Conf Sweep (10x)</text>
+        <text x="617" y="75" text-anchor="middle" fill="#cbd5e1" font-size="10">Predict once @ conf=0.05</text>
+        <text x="617" y="91" text-anchor="middle" fill="#cbd5e1" font-size="10">Score 0.15..0.60 via</text>
+        <text x="617" y="107" text-anchor="middle" fill="#cbd5e1" font-size="10">1-to-1 IoU &ge; 0.50 match</text>
+
+        <rect x="730" y="30" width="180" height="90" rx="8" fill="#192744" stroke="#34d399" stroke-width="2"/>
+        <text x="820" y="55" text-anchor="middle" fill="#34d399" font-weight="700" font-size="12">5. Export Winner</text>
+        <text x="820" y="75" text-anchor="middle" fill="#f8fafc" font-size="10">models/best.pt</text>
+        <text x="820" y="91" text-anchor="middle" fill="#f8fafc" font-size="10">models/model_meta.json</text>
+        <text x="820" y="107" text-anchor="middle" fill="#f8fafc" font-size="10">reports/*.md &amp; *.csv</text>
+
+        <line x1="155" y1="75" x2="176" y2="75" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr3)"/>
+        <line x1="330" y1="75" x2="351" y2="75" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr3)"/>
+        <line x1="505" y1="75" x2="526" y2="75" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr3)"/>
+        <line x1="705" y1="75" x2="726" y2="75" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr3)"/>
+      </svg>
+      <div class="diagram-caption">Execution flow of <code>benchmark_val.py</code>.</div>
+    </div>
+
+    <h3 id="bench-lock">3.1 Why the Strict Test-Set Lock Exists (Lines 431–435)</h3>
+    <div class="callout danger">
+      <strong>Rule:</strong> If <code>config.yaml</code> says anything other than <code>split: "val"</code>, the script immediately crashes with a <code>ValueError</code>.<br />
+      If you tune your confidence threshold using the <code>test</code> set, you're "cheating" on the final exam. Keeping <code>test</code> (1,016 images) untouched until Step 6 guarantees your final report numbers are honest.
+    </div>
+
+    <h3 id="bench-gt">3.2 Converting YOLO Labels to Pixel Corners (<code>load_val_ground_truth</code>, lines 84–133)</h3>
+    <p>
+      YOLO <code>.txt</code> files store each box as 4 percentages between <code>0.0</code> and <code>1.0</code>:
+      <code>(x_center, y_center, width, height)</code>. To compare boxes easily, lines 107–110 convert them back into exact pixel corners <code>[x1, y1, x2, y2]</code>:
+    </p>
+    <pre>x1 = (xc - bw / 2.0) * image_width
+y1 = (yc - bh / 2.0) * image_height
+x2 = (xc + bw / 2.0) * image_width
+y2 = (yc + bh / 2.0) * image_height</pre>
+    <p>It also groups the 547 validation plates into 3 buckets so we can measure multi-food performance separately:</p>
+    <ul>
+      <li><code>single_item</code> (427 photos): 1 food item on the plate.</li>
+      <li><code>multi_class</code> (69 photos): &ge;2 different foods (e.g., <code>chicken_breast</code> + <code>white_rice</code> + <code>broccoli</code>).</li>
+      <li><code>same_class_x2plus</code> (51 photos): &ge;2 separate pieces of the same food (e.g., 2 <code>fried_egg</code>s).</li>
+    </ul>
+
+    <h3 id="bench-latency">3.3 How GPU &amp; CPU Latency Is Measured Accurately (<code>measure_latency</code>, lines 261–300)</h3>
+    <p>Two common beginner mistakes make speed benchmarks wrong—<code>measure_latency()</code> avoids both:</p>
+    <ol>
+      <li><strong>Forgetting Warmup:</strong> The very first 1–10 images always take longer while CUDA allocates GPU memory. We run <code>warmup=10</code> dummy predictions first and throw away their times.</li>
+      <li><strong>Asynchronous GPU Execution:</strong> Python normally sends work to the GPU and moves to the next line <em>before the GPU finishes</em>! Calling <code>torch.cuda.synchronize()</code> before starting and stopping the timer forces Python to wait for the true GPU completion time.</li>
+    </ol>
+
+    <h3 id="bench-iou">3.4 Core Logic: IoU &amp; Greedy 1-to-1 Class-Aware Matching</h3>
+    <p>
+      How do we decide if a predicted box is "right" or "wrong"? We measure <strong>IoU (Intersection over Union)</strong>:
+      $$\text{IoU} = \frac{\text{Area of Overlap}}{\text{Area of Combined Boxes}}$$
+      If <code>IoU &ge; 0.50</code> <strong>AND</strong> the predicted food name matches the ground-truth food name, it's a valid match!
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 190" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, sans-serif;">
+        <!-- Plate example -->
+        <rect x="20" y="15" width="270" height="160" rx="14" fill="#192744" stroke="#334155" stroke-width="2"/>
+        <text x="155" y="36" text-anchor="middle" fill="#94a3b8" font-size="11">Example Plate (GT = green, Pred = dashed)</text>
+
+        <!-- GT 1: Steak -->
+        <rect x="42" y="55" width="95" height="70" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2"/>
+        <text x="89" y="74" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700">GT: steak</text>
+        <!-- Pred 1: Steak (TP) -->
+        <rect x="48" y="60" width="92" height="68" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,3"/>
+        <text x="94" y="142" text-anchor="middle" fill="#38bdf8" font-size="10">Pred: steak (0.91) &rarr; TP</text>
+
+        <!-- Pred extra ghost box (FP) -->
+        <rect x="165" y="50" width="95" height="50" fill="rgba(251,113,133,0.12)" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,3"/>
+        <text x="212" y="78" text-anchor="middle" fill="#fb7185" font-size="10">Pred: bread (0.31)</text>
+        <text x="212" y="114" text-anchor="middle" fill="#fb7185" font-size="10">No GT match &rarr; FP</text>
+
+        <!-- GT 2: Broccoli (missed -> FN) -->
+        <rect x="165" y="122" width="95" height="40" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2"/>
+        <text x="212" y="146" text-anchor="middle" fill="#fbbf24" font-size="10">GT: broccoli (Missed &rarr; FN)</text>
+
+        <!-- Rules box -->
+        <rect x="320" y="15" width="560" height="160" rx="12" fill="#111c33" stroke="#2a3b5c"/>
+        <text x="342" y="42" fill="#f8fafc" font-weight="700" font-size="13">How Greedy 1-to-1 Matching Scores Every Plate:</text>
+        <text x="342" y="68" fill="#cbd5e1" font-size="12">1. Sort predictions from highest confidence to lowest (0.91 before 0.31).</text>
+        <text x="342" y="92" fill="#34d399" font-size="12">2. True Positive (TP): Matches an unmatched GT box of the SAME class with IoU &ge; 0.50.</text>
+        <text x="342" y="116" fill="#fb7185" font-size="12">3. False Positive (FP): Extra/ghost box or duplicate box on an already-matched food.</text>
+        <text x="342" y="140" fill="#fbbf24" font-size="12">4. False Negative (FN): Real food on the plate that the model missed.</text>
+        <text x="342" y="162" fill="#94a3b8" font-size="11">Why "1-to-1"? If YOLO draws 2 boxes on 1 steak, the 1st is TP and the 2nd is penalized as FP!</text>
+      </svg>
+      <div class="diagram-caption">Visualizing True Positive (TP), False Positive (FP), and False Negative (FN).</div>
+    </div>
+
+    <h3 id="bench-sweep">3.5 Why We Sweep 10 Confidence Thresholds (<code>0.15</code> to <code>0.60</code>)</h3>
+    <p>
+      Instead of running YOLO 10 separate times, <code>collect_val_predictions()</code> runs inference <strong>once</strong> at
+      <code>conf=0.05</code> and saves all boxes in memory. Then <code>evaluate_conf_threshold()</code> tests all 10 cutoffs in milliseconds:
+    </p>
+    <ul>
+      <li><strong>Low cutoff (<code>0.15</code>):</strong> Catches almost every food (high Recall), but draws ~<code>0.86</code> ghost boxes per photo (annoying for users to delete).</li>
+      <li><strong>High cutoff (<code>0.60</code>):</strong> Very few ghost boxes, but misses ~<code>0.76</code> real foods per photo (annoying for users to add).</li>
+      <li><strong>Sweet spot (<code>balanced_score = 0.5 * overall_F1 + 0.5 * multi_item_F1</code>):</strong> Balances accuracy across single-food and multi-food plates.</li>
+    </ul>
+
+    <h3 id="bench-fns">3.6 Every Function in <code>benchmark_val.py</code></h3>
+    <details>
+      <summary><span><code>load_val_ground_truth(val_images, val_label_dir)</code></span><span class="badge b-purple">Lines 84–133</span></summary>
+      <p>Reads every <code>val</code> image's <code>(w, h)</code> and <code>.txt</code> label file, converts normalized YOLO boxes into pixel <code>[x1, y1, x2, y2]</code>, and categorizes each plate into <code>single_item</code>, <code>multi_class</code>, or <code>same_class_x2plus</code>.</p>
+    </details>
+    <details>
+      <summary><span><code>compute_iou_matrix(boxes_a, boxes_b)</code> &amp; <code>_prf(tp, fp, fn)</code></span><span class="badge b-purple">Lines 136–162</span></summary>
+      <p>Vectorized NumPy calculation of pairwise IoU between <code>N</code> predicted boxes and <code>M</code> ground-truth boxes, plus safe Precision/Recall/F1 math (returning <code>0.0</code> instead of dividing by zero).</p>
+    </details>
+    <details>
+      <summary><span><code>evaluate_conf_threshold(...)</code></span><span class="badge b-purple">Lines 165–258</span></summary>
+      <p>Filters predictions at <code>conf &gt;= conf_thresh</code>, runs greedy 1-to-1 class-aware IoU matching, and computes overall + multi-item Precision, Recall, F1, <code>fp_per_image</code>, <code>fn_per_image</code>, and <code>balanced_score</code>.</p>
+    </details>
+    <details>
+      <summary><span><code>measure_latency(...)</code> &amp; <code>collect_val_predictions(...)</code></span><span class="badge b-purple">Lines 261–342</span></summary>
+      <p><code>measure_latency</code> benchmarks single-image speed with warmup + CUDA sync. <code>collect_val_predictions</code> runs one low-threshold pass (<code>conf=0.05</code>) over all 547 <code>val</code> images so sweeping 10 thresholds is instant.</p>
+    </details>
+    <details>
+      <summary><span><code>write_markdown_report(...)</code> &amp; <code>main()</code></span><span class="badge b-purple">Lines 345–647</span></summary>
+      <p><code>main()</code> enforces the <code>val</code>-only lock, runs all evaluations, picks the winner by highest <code>mAP@50-95</code>, copies its weights to <code>models/best.pt</code>, and writes <code>models/model_meta.json</code>, <code>reports/val_conf_sweep.csv</code>, and <code>reports/val_benchmark_report.md</code>.</p>
+    </details>
+
+    <h3 id="bench-results">3.7 Your Actual Observed Step 4 Results</h3>
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Precision</th><th>Recall</th><th>mAP@50</th><th>mAP@50-95</th><th>GPU Mean</th><th>CPU Mean</th><th>Best Conf</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>YOLOv8n</strong></td><td>0.6880</td><td>0.5458</td><td>0.6276</td><td>0.4465</td><td>10.66 ms</td><td>26.06 ms</td><td>0.30</td></tr>
+        <tr><td><strong>YOLO11n (Winner)</strong></td><td>0.6861</td><td>0.5887</td><td><strong>0.6532</strong></td><td><strong>0.4753</strong></td><td><strong>11.34 ms</strong></td><td><strong>24.66 ms</strong></td><td><strong>0.25</strong></td></tr>
+      </tbody>
+    </table>
+  </main>
+</div>
+
+<script>
+  function toggleAll(openState) {
+    document.querySelectorAll("details").forEach(d => { d.open = openState; });
+  }
+</script>
+</body>
+</html>

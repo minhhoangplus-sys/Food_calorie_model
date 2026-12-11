@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Step 4 Function-by-Function Guide (config.yaml, utils.py, train_yolo.py, benchmark_val.py)</title>
+<style>
+  :root{
+    --bg:#ffffff; --surface:#f8fafc; --surface2:#eef2f7; --border:#d8dee9;
+    --text:#1f2937; --muted:#5b6678; --accent:#1d4ed8; --green:#047857;
+    --amber:#b45309; --purple:#6d28d9; --rose:#be123c; --code:#f1f5f9; --head:#0f172a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.7;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .layout{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:#f8fafc;
+    border-right:1px solid var(--border);padding:18px 14px}
+  aside h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    margin:16px 0 6px;border:none;padding:0}
+  aside a{display:block;color:var(--text);text-decoration:none;padding:4px 10px;border-radius:6px;font-size:.84rem}
+  aside a:hover{background:#e2e8f0;color:var(--accent)}
+  aside a.sub{padding-left:22px;font-size:.8rem;color:var(--muted)}
+  .btns{display:flex;gap:8px;margin-bottom:8px}
+  button{flex:1;background:#fff;color:var(--text);border:1px solid var(--border);
+    border-radius:6px;padding:6px;font-size:.78rem;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  main{max-width:1060px;padding:34px 44px 100px}
+  h1{font-size:2rem;margin:0 0 6px;color:var(--head)}
+  h2{font-size:1.5rem;margin-top:54px;padding-bottom:8px;border-bottom:2px solid var(--border);color:var(--head)}
+  h3{font-size:1.1rem;margin-top:26px;color:var(--accent)}
+  p{margin:9px 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);
+    padding:1px 6px;border-radius:5px;font-size:.86em;color:#9f1239;border:1px solid #e2e8f0}
+  pre{background:#f1f5f9;border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+    overflow-x:auto;font-size:.82rem;line-height:1.5;margin:10px 0}
+  pre code{background:none;border:none;padding:0;color:#1e293b}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;
+    background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe;margin-left:8px}
+  .lead{color:var(--muted)}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 20px;margin:14px 0}
+  details{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 18px;margin:16px 0;
+    box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  details[open]{border-color:#93a8c9}
+  summary{cursor:pointer;font-weight:700;font-size:1.02rem;color:var(--head);display:flex;
+    align-items:center;justify-content:space-between;gap:10px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"▾";color:var(--accent)}
+  details[open] summary::after{transform:rotate(180deg)}
+  .io{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;font-size:.82rem}
+  .io span{background:var(--surface2);border:1px solid var(--border);padding:3px 10px;border-radius:6px;color:#334155}
+  .one{border-left:4px solid #2563eb;background:#eff6ff;padding:9px 14px;border-radius:0 8px 8px 0}
+  .ana{border-left:4px solid #7c3aed;background:#f5f3ff;padding:9px 14px;border-radius:0 8px 8px 0}
+  .ex{border-left:4px solid #059669;background:#ecfdf5;padding:9px 14px;border-radius:0 8px 8px 0}
+  .warn{border-left:4px solid #d97706;background:#fffbeb;padding:9px 14px;border-radius:0 8px 8px 0}
+  .danger{border-left:4px solid #e11d48;background:#fff1f2;padding:9px 14px;border-radius:0 8px 8px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.87rem;background:#fff}
+  th,td{border:1px solid var(--border);padding:7px 11px;text-align:left;vertical-align:top}
+  th{background:var(--surface2);color:var(--head)}
+  tr:nth-child(even) td{background:#fafbfd}
+  td.ln{white-space:nowrap;color:var(--amber);font-family:ui-monospace,monospace;font-size:.8rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:22px 16px 60px}}
+  @media print{aside,.btns{display:none}.layout{display:block}details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="btns"><button onclick="t(true)">Expand all</button><button onclick="t(false)">Collapse all</button></div>
+  <h2>Start here</h2>
+  <a href="#how">How to read this guide</a>
+  <a href="#glossary">Words you need first</a>
+  <a href="#flow">The 30-second picture</a>
+  <h2>config.yaml</h2>
+  <a href="#cfg">Every setting explained</a>
+  <h2>utils.py</h2>
+  <a href="#utils">Overview</a>
+  <a class="sub" href="#u-const">Constants (lines 10-12)</a>
+  <a class="sub" href="#u-load">load_config</a>
+  <a class="sub" href="#u-resolve">resolve_repo_path</a>
+  <a class="sub" href="#u-list">_list_images</a>
+  <a class="sub" href="#u-label">_infer_label_dir</a>
+  <a class="sub" href="#u-inspect">inspect_dataset</a>
+  <a class="sub" href="#u-write">write_resolved_data_yaml</a>
+  <a class="sub" href="#u-specs">resolve_model_specs</a>
+  <a class="sub" href="#u-device">resolve_device</a>
+  <h2>train_yolo.py</h2>
+  <a href="#train">Overview</a>
+  <a class="sub" href="#t-top">Top of file (lines 3-27)</a>
+  <a class="sub" href="#t-args">parse_args</a>
+  <a class="sub" href="#t-seed">_reset_seeds</a>
+  <a class="sub" href="#t-deps">_import_runtime_deps</a>
+  <a class="sub" href="#t-build">build_train_params</a>
+  <a class="sub" href="#t-main">main</a>
+  <a class="sub" href="#t-guard">The last 2 lines</a>
+  <h2>benchmark_val.py</h2>
+  <a href="#bench">Overview</a>
+  <a class="sub" href="#b-args">parse_args</a>
+  <a class="sub" href="#b-deps">_import_runtime_deps</a>
+  <a class="sub" href="#b-gt">load_val_ground_truth</a>
+  <a class="sub" href="#b-iou">compute_iou_matrix</a>
+  <a class="sub" href="#b-prf">_prf</a>
+  <a class="sub" href="#b-eval">evaluate_conf_threshold</a>
+  <a class="sub" href="#b-lat">measure_latency</a>
+  <a class="sub" href="#b-pred">collect_val_predictions</a>
+  <a class="sub" href="#b-report">write_markdown_report</a>
+  <a class="sub" href="#b-main">main</a>
+  <h2>Wrap-up</h2>
+  <a href="#trace">One full run, start to finish</a>
+  <a href="#quirks">Good to know (quirks)</a>
+</aside>
+
+<main>
+<h1>Step 4: Function-by-Function Guide</h1>
+<p class="lead">Every function in <code>utils.py</code>, <code>train_yolo.py</code> and <code>benchmark_val.py</code>, plus every setting in <code>config.yaml</code>, explained in plain English with a real example for each. Line numbers match the files as they are right now.</p>
+
+<!-- ============================================================ -->
+<h2 id="how">How to read this guide</h2>
+<p>Every function has the same layout, so you always know where to look:</p>
+<div class="card">
+  <div class="one"><b>In one sentence:</b> what the function is for.</div>
+  <div class="ana"><b>Analogy:</b> an everyday comparison.</div>
+  <p><b>Inputs / Output:</b> what goes in and what comes out.</p>
+  <p><b>Line by line:</b> a table, grouped into small chunks, that says what each chunk does.</p>
+  <div class="ex"><b>Worked example:</b> real numbers or real values, so it is not abstract.</div>
+  <div class="warn"><b>Watch out:</b> a gotcha or a design reason.</div>
+</div>
+<p>Tip: you do not need to memorise anything. Read the "In one sentence" lines first to get the whole story, then dive into any function that still feels fuzzy.</p>
+
+<!-- ============================================================ -->
+<h2 id="glossary">Words you need first</h2>
+<details open>
+<summary>Machine-learning words</summary>
+<table>
+<tr><th>Word</th><th>Plain meaning</th></tr>
+<tr><td><b>Weights / checkpoint / .pt file</b></td><td>The model's "memory": millions of numbers that were adjusted during training. A <code>.pt</code> file is just those numbers saved to disk. <code>best.pt</code> is the best saved version.</td></tr>
+<tr><td><b>Training</b></td><td>Show the model photos with the right answers, let it guess, measure how wrong it was, and nudge the weights to be less wrong. Repeat thousands of times.</td></tr>
+<tr><td><b>Epoch</b></td><td>One full pass over all 3,576 training photos.</td></tr>
+<tr><td><b>Batch</b></td><td>How many photos the model looks at before it makes one adjustment (16 here).</td></tr>
+<tr><td><b>Transfer learning</b></td><td>Start from a model that already learned general vision (edges, textures, shapes) from the COCO dataset, then fine-tune it on your 28 foods. Much faster and better than starting from scratch.</td></tr>
+<tr><td><b>Training / validation / test split</b></td><td><b>Train</b>: photos the model learns from. <b>Val</b>: photos it never learns from, used to compare models and tune settings. <b>Test</b>: photos locked away until the final exam in Step 6.</td></tr>
+<tr><td><b>Bounding box</b></td><td>A rectangle around a food. Pixel form: <code>[x1, y1, x2, y2]</code> (top-left corner and bottom-right corner). YOLO label-file form: <code>(x_center, y_center, width, height)</code> as fractions 0 to 1 of the image size.</td></tr>
+<tr><td><b>Confidence</b></td><td>How sure the model is about a box, from 0 to 1. A confidence cut-off of 0.25 means "ignore every box the model is less than 25% sure about".</td></tr>
+<tr><td><b>IoU (Intersection over Union)</b></td><td>How much two boxes overlap: area of the overlap divided by area of everything they cover together. 1.0 = identical, 0 = no overlap. We say a prediction is "found it" when IoU is at least 0.50.</td></tr>
+<tr><td><b>TP / FP / FN</b></td><td><b>True Positive</b>: a correct box. <b>False Positive</b>: a box that should not be there (ghost box or duplicate). <b>False Negative</b>: a real food the model missed.</td></tr>
+<tr><td><b>Precision</b></td><td>Of all boxes the model drew, what fraction were right? <code>TP / (TP + FP)</code>.</td></tr>
+<tr><td><b>Recall</b></td><td>Of all real foods, what fraction did the model find? <code>TP / (TP + FN)</code>.</td></tr>
+<tr><td><b>F1</b></td><td>One number that blends precision and recall: <code>2PR / (P + R)</code>. It is only high when both are high.</td></tr>
+<tr><td><b>mAP@50 / mAP@50-95</b></td><td>Standard detection scores computed by Ultralytics. mAP@50 asks "roughly found it?" (IoU at least 0.5). mAP@50-95 averages over stricter overlap levels from 0.5 to 0.95, so it rewards tight boxes.</td></tr>
+<tr><td><b>NMS (Non-Max Suppression)</b></td><td>Clean-up step: when several boxes of the same class pile up on one food, keep the most confident and drop the rest. The overlap level at which boxes count as duplicates is the <code>predict_iou</code> setting.</td></tr>
+<tr><td><b>Latency</b></td><td>How long one prediction takes, in milliseconds. Not training time.</td></tr>
+<tr><td><b>Augmentation</b></td><td>Randomly flipping, zooming and recolouring training photos so the model does not just memorise them.</td></tr>
+<tr><td><b>Seed</b></td><td>A starting number for the random generator. Same seed gives the same "random" choices, so experiments can be repeated.</td></tr>
+</table>
+</details>
+
+<details>
+<summary>Python words used in these files</summary>
+<table>
+<tr><th>Thing</th><th>Plain meaning</th></tr>
+<tr><td><code>Path("a") / "b"</code></td><td>Build a file path. The <code>/</code> joins folders (it is not division here).</td></tr>
+<tr><td><code>.resolve()</code></td><td>Turn a path into the full absolute path (and clean up any <code>..</code>).</td></tr>
+<tr><td><code>.parent</code></td><td>The folder that contains this file or folder.</td></tr>
+<tr><td><code>dict</code></td><td>A set of labelled boxes: <code>cfg["training"]["epochs"]</code> means "open the box called training, then the box called epochs".</td></tr>
+<tr><td><code>tuple</code> like <code>("yolo11n","yolo11n.pt")</code></td><td>A fixed pair/group of values.</td></tr>
+<tr><td>numpy array</td><td>A fast table of numbers. <code>shape (N, 4)</code> means N rows and 4 columns (one row per box).</td></tr>
+<tr><td><code>with open(...) as f:</code></td><td>Open a file, use it, and close it automatically.</td></tr>
+<tr><td><code>yaml.safe_load</code> / <code>yaml.safe_dump</code></td><td>Read a YAML text file into a dict / write a dict back to a YAML file.</td></tr>
+<tr><td>f-string <code>f"{x}_vfn28"</code></td><td>Put the value of <code>x</code> inside the text.</td></tr>
+<tr><td>Type hints <code>def f(x: int) -> str</code></td><td>Notes for humans about expected input and output types. Python does not enforce them.</td></tr>
+<tr><td>Lazy import</td><td>Importing a heavy library (torch, ultralytics) inside a function, only when really needed, so quick operations like <code>--dry-run</code> stay fast.</td></tr>
+<tr><td>Function name starting with <code>_</code></td><td>A convention meaning "internal helper, not meant to be called from other files".</td></tr>
+</table>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="flow">The 30-second picture</h2>
+<div class="card">
+<ol>
+<li>You run <code>train_yolo.py</code>. It reads <code>config.yaml</code>, uses <code>utils.py</code> to find the data, and trains YOLOv8n and then YOLO11n with identical settings. Output: <code>runs/detect/&lt;model&gt;_vfn28/weights/best.pt</code>.</li>
+<li>You run <code>benchmark_val.py</code>. It loads those two <code>best.pt</code> files, scores both on the validation photos (accuracy, speed, best confidence cut-off), picks the winner, and copies it to <code>models/best.pt</code> with a metadata file and reports.</li>
+</ol>
+<p>The actual learning is one line: <code>model.train(...)</code> (train_yolo.py line 152). Everything else is organisation, fairness and measurement.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="cfg">config.yaml: every setting explained</h2>
+<p>A YAML file is only text. Python reads it and uses the values. You can change values freely but must keep the key names and use spaces (not tabs) for indentation.</p>
+
+<h3>Block 1: <code>paths</code> (where things live)</h3>
+<table>
+<tr><th>Key</th><th>Value</th><th>Meaning</th><th>Used by</th></tr>
+<tr><td><code>data_yaml</code></td><td><code>"../yolo_dataset/data.yaml"</code></td><td>The dataset description file. <code>..</code> means "one folder up from <code>Food_calorie_model/</code>", which is <code>group project/</code>. So it points to <code>group project/yolo_dataset/data.yaml</code>.</td><td>both scripts</td></tr>
+<tr><td><code>runs_dir</code></td><td><code>"runs/detect"</code></td><td>Where training saves each run: <code>Food_calorie_model/runs/detect/&lt;model&gt;_vfn28/</code>.</td><td>both</td></tr>
+<tr><td><code>models_export_dir</code></td><td><code>"models"</code></td><td>Where the winner is copied: <code>Food_calorie_model/models/best.pt</code>.</td><td>benchmark</td></tr>
+<tr><td><code>reports_dir</code></td><td><code>"reports"</code></td><td>Where the CSV and Markdown report go.</td><td>benchmark</td></tr>
+</table>
+<div class="warn"><b>Why does a short word like "reports" work?</b> Because <code>resolve_repo_path()</code> in utils.py glues it onto <code>REPO_ROOT</code> (the <code>Food_calorie_model/</code> folder), not onto <code>Modeling/</code> and not onto wherever your terminal is.</div>
+
+<h3>Block 2: <code>models</code> (the competitors)</h3>
+<table>
+<tr><th>Line</th><th>Meaning</th></tr>
+<tr><td><code>yolov8n: "yolov8n.pt"</code></td><td>Left = nickname (<b>tag</b>) used in folder names (<code>yolov8n_vfn28</code>). Right = the generic pretrained starting file that Ultralytics downloads automatically.</td></tr>
+<tr><td><code>yolo11n: "yolo11n.pt"</code></td><td>Same for YOLO11n.</td></tr>
+<tr><td><code># yolo26n: ...</code></td><td>Commented out (the <code>#</code>). Remove the <code>#</code> to add a third competitor.</td></tr>
+</table>
+
+<h3>Block 3: <code>training</code> (the fairness rules, identical for every model)</h3>
+<table>
+<tr><th>Key</th><th>Value</th><th>Meaning in plain English</th></tr>
+<tr><td><code>imgsz</code></td><td>640</td><td>Every photo is resized to 640 x 640 pixels before the model sees it.</td></tr>
+<tr><td><code>epochs</code></td><td>80</td><td>Maximum number of full passes over the training photos.</td></tr>
+<tr><td><code>patience</code></td><td>15</td><td>If the validation score has not improved for 15 epochs in a row, stop early. (YOLO11n stopped at epoch 72 this way.)</td></tr>
+<tr><td><code>batch</code></td><td>16</td><td>Photos per adjustment. Bigger needs more GPU memory.</td></tr>
+<tr><td><code>seed</code></td><td>42</td><td>Fixed randomness so a rerun behaves the same.</td></tr>
+<tr><td><code>deterministic</code></td><td>true</td><td>Ask PyTorch to use only repeatable algorithms (a little slower, but reproducible).</td></tr>
+<tr><td><code>workers</code></td><td>4</td><td>Number of background CPU processes that load and prepare photos while the GPU trains.</td></tr>
+<tr><td><code>device</code></td><td>null</td><td>null means "auto-pick": GPU <code>"0"</code> if available, else <code>"cpu"</code>. You can force <code>"cpu"</code> or <code>"0"</code>.</td></tr>
+<tr><td><code>optimizer</code></td><td>"AdamW"</td><td>The algorithm that decides how to nudge the weights after each batch. AdamW is a common, reliable choice for fine-tuning.</td></tr>
+<tr><td><code>lr0</code></td><td>0.001</td><td>Initial learning rate: how big each nudge is at the start.</td></tr>
+<tr><td><code>cos_lr</code></td><td>true</td><td>Shrink the learning rate smoothly (along a cosine curve) so the model settles gently near the end.</td></tr>
+<tr><td><code>fliplr</code></td><td>0.5</td><td>Augmentation: 50% chance a training photo is mirrored left-right.</td></tr>
+<tr><td><code>scale</code></td><td>0.5</td><td>Augmentation: random zoom between about 50% and 150%.</td></tr>
+<tr><td><code>hsv_h / hsv_s / hsv_v</code></td><td>0.015 / 0.7 / 0.4</td><td>Augmentation: random shifts in hue (colour), saturation (colour strength) and value (brightness), so lighting differences do not confuse the model.</td></tr>
+</table>
+
+<h3>Block 4: <code>benchmark</code> (the judging rules)</h3>
+<table>
+<tr><th>Key</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>split</code></td><td>"val"</td><td>Safety lock. <code>benchmark_val.py</code> crashes if this is anything but <code>val</code>, so you cannot accidentally judge on the test photos.</td></tr>
+<tr><td><code>iou_match_threshold</code></td><td>0.50</td><td>A predicted box counts as matching a real box only if their IoU is at least 0.50 (and the food name is the same).</td></tr>
+<tr><td><code>predict_iou</code></td><td>0.70</td><td>NMS duplicate cut-off used when predicting: two boxes of the same class overlapping more than 70% are treated as duplicates and only the more confident one is kept. <b>Not the same thing</b> as <code>iou_match_threshold</code>.</td></tr>
+<tr><td><code>conf_thresholds</code></td><td>0.15 ... 0.60</td><td>The ten confidence cut-offs to try in the sweep.</td></tr>
+<tr><td><code>latency_warmup</code></td><td>10</td><td>Throw-away predictions before timing starts (the first few are always slow).</td></tr>
+<tr><td><code>latency_gpu_images</code></td><td>100</td><td>How many photos to time on the GPU.</td></tr>
+<tr><td><code>latency_cpu_images</code></td><td>20</td><td>How many photos to time on the CPU (fewer, because the CPU is slow).</td></tr>
+<tr><td><code>latency_target_ms</code></td><td>100.0</td><td>The speed goal. The report prints PASS if the mean latency is below this.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="utils">utils.py: the shared toolbox <span class="badge">153 lines</span></h2>
+<p>Both main scripts need the same set-up chores: read the config, turn short paths into full paths, check the dataset exists, choose GPU or CPU. Writing those chores once here keeps both scripts consistent.</p>
+
+<details open id="u-const">
+<summary>Constants at the top <span class="badge">lines 10-12</span></summary>
+<table>
+<tr><th>Line</th><th>Code</th><th>What it does</th></tr>
+<tr><td class="ln">10</td><td><code>REPO_ROOT = Path(__file__).resolve().parent.parent</code></td><td><code>__file__</code> is this file (<code>.../Food_calorie_model/Modeling/utils.py</code>). First <code>.parent</code> gives <code>Modeling/</code>. Second gives <code>Food_calorie_model/</code>. That is the project root.</td></tr>
+<tr><td class="ln">11</td><td><code>DEFAULT_CONFIG_PATH = ... / "config.yaml"</code></td><td>The default location of the config: right next to utils.py in <code>Modeling/</code>.</td></tr>
+<tr><td class="ln">12</td><td><code>IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}</code></td><td>The file endings that count as photos.</td></tr>
+</table>
+<div class="ana"><b>Analogy:</b> <code>REPO_ROOT</code> is the front door of your project. Every other location is described as "from the front door, go to ...", so it does not matter which room (terminal folder) you are standing in.</div>
+</details>
+
+<details open id="u-load">
+<summary>load_config(config_path) <span class="badge">lines 15-24</span></summary>
+<div class="io"><span>Input: path to config.yaml (default is the one in Modeling/)</span><span>Output: a Python dict</span></div>
+<div class="one"><b>In one sentence:</b> opens config.yaml and turns it into a dict the scripts can read.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">17</td><td>Convert the path to a full path.</td></tr>
+<tr><td class="ln">18-19</td><td>If the file does not exist, stop with a clear <code>FileNotFoundError</code> that shows the full path.</td></tr>
+<tr><td class="ln">20-21</td><td>Open the file (UTF-8 text) and parse it with <code>yaml.safe_load</code>.</td></tr>
+<tr><td class="ln">22-23</td><td>If the result is not a dict (for example the file is empty or malformed), stop with <code>ValueError</code>.</td></tr>
+<tr><td class="ln">24</td><td>Return the dict.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> after <code>cfg = load_config()</code>, <code>cfg["training"]["epochs"]</code> is <code>80</code> and <code>cfg["models"]["yolo11n"]</code> is <code>"yolo11n.pt"</code>.</div>
+<div class="warn"><b>Watch out:</b> <code>safe_load</code> is used on purpose. It only reads plain data and can never run code hidden in a YAML file.</div>
+</details>
+
+<details open id="u-resolve">
+<summary>resolve_repo_path(path_str) <span class="badge">lines 27-32</span></summary>
+<div class="io"><span>Input: a path string like "reports"</span><span>Output: a full absolute Path</span></div>
+<div class="one"><b>In one sentence:</b> turns a short path from the config into a full path, starting from the project root.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">29</td><td>Wrap the text as a <code>Path</code>.</td></tr>
+<tr><td class="ln">30-31</td><td>If it is already absolute (starts with <code>/</code>), just clean it and return it. Nobody should have their full path altered.</td></tr>
+<tr><td class="ln">32</td><td>Otherwise glue it to <code>REPO_ROOT</code> and clean it.</td></tr>
+</table>
+<div class="ex"><b>Worked examples</b> (REPO_ROOT = <code>&lt;workspace&gt;/Food_calorie_model</code>):
+<pre><code>"reports"                    -> .../Food_calorie_model/reports
+"runs/detect"                -> .../Food_calorie_model/runs/detect
+"../yolo_dataset/data.yaml"  -> &lt;workspace&gt;/yolo_dataset/data.yaml   (the ".." climbs one level)
+"/tmp/x"                     -> /tmp/x   (already absolute, unchanged)</code></pre></div>
+<p>This function is the answer to the question "how can the code find <code>reports/</code> if it is not inside <code>Modeling/</code>?": it never looks relative to <code>Modeling/</code>.</p>
+</details>
+
+<details open id="u-list">
+<summary>_list_images(img_dir) <span class="badge">lines 35-39</span></summary>
+<div class="io"><span>Input: a folder</span><span>Output: sorted list of image file paths</span></div>
+<div class="one"><b>In one sentence:</b> lists every photo (<code>.jpg/.jpeg/.png</code>) inside a folder, in alphabetical order.</div>
+<table>
+<tr><th>Part</th><th>Meaning</th></tr>
+<tr><td><code>img_dir.iterdir()</code></td><td>Look at everything inside the folder.</td></tr>
+<tr><td><code>p.is_file()</code></td><td>Skip sub-folders.</td></tr>
+<tr><td><code>p.suffix.lower() in IMAGE_EXTENSIONS</code></td><td>Keep only photo endings. <code>.lower()</code> means <code>PHOTO.JPG</code> counts too.</td></tr>
+<tr><td><code>sorted(...)</code></td><td>Alphabetical order, so every run sees the photos in the same order.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> a folder with <code>b.jpg, a.png, notes.txt</code> gives <code>[a.png, b.jpg]</code>.</div>
+</details>
+
+<details open id="u-label">
+<summary>_infer_label_dir(dataset_root, img_rel_or_abs, split_name) <span class="badge">lines 42-52</span></summary>
+<div class="io"><span>Input: dataset folder, the images path from data.yaml, split name</span><span>Output: matching labels folder</span></div>
+<div class="one"><b>In one sentence:</b> works out where the answer files (labels) are, by swapping the word <code>images</code> for <code>labels</code> in the images path.</div>
+<div class="ana"><b>Analogy:</b> YOLO datasets keep two parallel shelves: <code>images/val/</code> holds the questions and <code>labels/val/</code> holds the answer sheets with the same file names.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">44-45</td><td>Split the path into pieces (<code>parts</code>).</td></tr>
+<tr><td class="ln">46-50</td><td>If one piece is exactly <code>images</code>, replace it with <code>labels</code> and rebuild the path. If the result is relative, attach it to <code>dataset_root</code>.</td></tr>
+<tr><td class="ln">52</td><td>Fallback if there is no <code>images</code> piece: assume <code>dataset_root/labels/&lt;split&gt;</code>.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> <code>"images/val"</code> becomes <code>"labels/val"</code>, then <code>dataset_root/labels/val</code>.</div>
+</details>
+
+<details open id="u-inspect">
+<summary>inspect_dataset(data_yaml_path) <span class="badge">lines 55-116</span></summary>
+<div class="io"><span>Input: path to data.yaml</span><span>Output: a dict ("bundle") with all verified dataset info</span></div>
+<div class="one"><b>In one sentence:</b> reads data.yaml, works out exact folders, checks they exist, counts the photos and returns everything in one bundle.</div>
+<div class="ana"><b>Analogy:</b> a pre-flight checklist. Better to find a missing folder now than 10 minutes into training.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">57-59</td><td>Resolve the path; stop if the file is missing.</td></tr>
+<tr><td class="ln">61-64</td><td>Load the YAML into a dict; stop if it is not a dict.</td></tr>
+<tr><td class="ln">66</td><td>Read the <code>path:</code> field (default <code>"."</code>).</td></tr>
+<tr><td class="ln">68-70</td><td>Compute <code>dataset_root</code>. If <code>path</code> is absolute, use it. If relative (like <code>.</code>), measure it from the folder that contains data.yaml, <b>not</b> from the terminal's folder. This is the key fix.</td></tr>
+<tr><td class="ln">72-83</td><td>Read the <code>train</code> and <code>val</code> entries (defaults <code>images/train</code>, <code>images/val</code>) and turn them into full folder paths.</td></tr>
+<tr><td class="ln">85-88</td><td>If either folder does not exist, stop with an error naming it.</td></tr>
+<tr><td class="ln">90-91</td><td>Find the matching labels folders (uses <code>_infer_label_dir</code>).</td></tr>
+<tr><td class="ln">93-94</td><td>List all train and val photos (uses <code>_list_images</code>).</td></tr>
+<tr><td class="ln">96-97</td><td>Read class <code>names</code> and the number of classes <code>nc</code> (if <code>nc</code> is missing, count the names).</td></tr>
+<tr><td class="ln">99-100</td><td>Make a copy of the YAML content and overwrite its <code>path</code> with the absolute <code>dataset_root</code>. This copy is what later gets saved as <code>resolved_data.yaml</code>.</td></tr>
+<tr><td class="ln">102-116</td><td>Return the bundle: <code>source_yaml, dataset_root, train_img_dir, val_img_dir, train_label_dir, val_label_dir, train_images, val_images, train_count, val_count, nc, names, resolved_payload</code>.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> data.yaml has <code>path: .</code>, <code>train: images/train</code>, <code>val: images/val</code> and sits in <code>&lt;workspace&gt;/yolo_dataset/</code>. Result: <code>dataset_root = &lt;workspace&gt;/yolo_dataset</code>, <code>train_count = 3576</code>, <code>nc = 28</code>.</div>
+<div class="warn"><b>Why this matters:</b> <code>path: .</code> means "the current folder". Ultralytics would otherwise interpret "current" using the folder you ran the command from and may fail with "dataset not found". This function removes that ambiguity. It checks train and val only; the test split is deliberately never looked at.</div>
+</details>
+
+<details open id="u-write">
+<summary>write_resolved_data_yaml(dataset_info, out_path) <span class="badge">lines 119-125</span></summary>
+<div class="io"><span>Input: the bundle from inspect_dataset, a target file path</span><span>Output: the path of the file it wrote</span></div>
+<div class="one"><b>In one sentence:</b> saves a corrected copy of data.yaml (with the absolute dataset path baked in) so Ultralytics always finds the photos.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">121</td><td>Full path of the output file (<code>Food_calorie_model/runs/resolved_data.yaml</code> when called from the scripts).</td></tr>
+<tr><td class="ln">122</td><td><code>mkdir(parents=True, exist_ok=True)</code>: create the folder if it is missing; no error if it already exists.</td></tr>
+<tr><td class="ln">123-124</td><td>Write <code>resolved_payload</code> as YAML. <code>sort_keys=False</code> keeps the original order of keys.</td></tr>
+<tr><td class="ln">125</td><td>Return the path.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> output file starts with <code>path: &lt;workspace&gt;/yolo_dataset</code> (instead of <code>path: .</code>), followed by the same train, val and names entries.</div>
+<div class="warn"><b>Watch out:</b> your original <code>yolo_dataset/data.yaml</code> is never modified; only this copy is written.</div>
+</details>
+
+<details open id="u-specs">
+<summary>resolve_model_specs(cfg, cli_models) <span class="badge">lines 128-144</span></summary>
+<div class="io"><span>Input: config dict, optional list from <code>--models</code></span><span>Output: list of (tag, weights) pairs</span></div>
+<div class="one"><b>In one sentence:</b> decides which models to run and what pretrained file each one starts from.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">130</td><td>Get the <code>models</code> block of the config (or empty).</td></tr>
+<tr><td class="ln">131-134</td><td>No <code>--models</code> given: use everything in the config (error if the config has none).</td></tr>
+<tr><td class="ln">136-143</td><td>For each name given on the command line: if it is a nickname in the config, use the config's file. Otherwise treat it as a file: strip <code>.pt</code> to make the tag, or add <code>.pt</code> to make the weights name.</td></tr>
+<tr><td class="ln">144</td><td>Return the list.</td></tr>
+</table>
+<div class="ex"><b>Worked examples:</b>
+<pre><code>(no --models)              -> [("yolov8n","yolov8n.pt"), ("yolo11n","yolo11n.pt")]
+--models yolo11n           -> [("yolo11n","yolo11n.pt")]                 (found in config)
+--models yolo26n           -> [("yolo26n","yolo26n.pt")]                 (not in config; guessed)
+--models my_model.pt       -> [("my_model","my_model.pt")]               (a file name)</code></pre></div>
+<div class="warn"><b>Watch out:</b> the tag becomes part of the run folder name (<code>yolo26n_vfn28</code>), and <code>benchmark_val.py</code> looks for exactly that folder name. Use the same <code>--models</code> in both scripts.</div>
+</details>
+
+<details open id="u-device">
+<summary>resolve_device(cfg_device) <span class="badge">lines 147-153</span></summary>
+<div class="io"><span>Input: the <code>device</code> value from config/CLI (or None)</span><span>Output: <code>"0"</code> or <code>"cpu"</code> (or whatever you forced)</span></div>
+<div class="one"><b>In one sentence:</b> picks GPU if one is usable, otherwise CPU, unless you forced a choice.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">149-150</td><td>If a non-empty value was given, return it as text.</td></tr>
+<tr><td class="ln">151</td><td>Only now <code>import torch</code> (lazy import).</td></tr>
+<tr><td class="ln">153</td><td><code>"0"</code> (the first GPU) if <code>torch.cuda.is_available()</code>, else <code>"cpu"</code>.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> on your RTX 4060 laptop this returns <code>"0"</code>; on a teammate's laptop without a discrete GPU it returns <code>"cpu"</code>.</div>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="train">train_yolo.py: the training round <span class="badge">199 lines</span></h2>
+<p>Goal: train several YOLO models <b>under exactly the same conditions</b> so any difference in the results is because of the model design and not luck or settings.</p>
+
+<details open id="t-top">
+<summary>Top of the file: imports and path set-up <span class="badge">lines 3-27</span></summary>
+<table>
+<tr><th>Lines</th><th>What it does</th></tr>
+<tr><td class="ln">3</td><td><code>from __future__ import annotations</code>: lets type hints like <code>list[str] | None</code> work on older Python versions.</td></tr>
+<tr><td class="ln">5-12</td><td>Standard imports: <code>argparse</code> (command-line options), <code>random</code> and <code>numpy</code> (random seeds), <code>sys</code>, <code>time</code> (stopwatch), <code>Path</code>, typing helpers.</td></tr>
+<tr><td class="ln">14-17</td><td>Add the folder containing this script (<code>Modeling/</code>) to Python's search list <code>sys.path</code>. Without this, <code>from utils import ...</code> would fail when you run the script from another folder.</td></tr>
+<tr><td class="ln">19-27</td><td>Import the helper functions from utils.py: <code>DEFAULT_CONFIG_PATH, inspect_dataset, load_config, resolve_device, resolve_model_specs, resolve_repo_path, write_resolved_data_yaml</code>.</td></tr>
+</table>
+<div class="warn"><b>Notice:</b> <code>torch</code> and <code>ultralytics</code> are <b>not</b> imported at the top. They are heavy (several seconds) and are imported later inside <code>_import_runtime_deps()</code>. That is why <code>--dry-run</code> is instant.</div>
+</details>
+
+<details open id="t-args">
+<summary>parse_args() <span class="badge">lines 30-62</span></summary>
+<div class="io"><span>Input: whatever you typed after <code>python train_yolo.py</code></span><span>Output: an <code>args</code> object</span></div>
+<div class="one"><b>In one sentence:</b> defines the command-line options and reads what you typed.</div>
+<table>
+<tr><th>Option</th><th>Meaning</th><th>Default</th></tr>
+<tr><td><code>--config PATH</code></td><td>Use a different config file.</td><td>Modeling/config.yaml</td></tr>
+<tr><td><code>--data PATH</code></td><td>Use a different data.yaml.</td><td>None (use the config's)</td></tr>
+<tr><td><code>--models a b c</code></td><td>Train only these models. <code>nargs="+"</code> means "one or more values".</td><td>None (use all in config)</td></tr>
+<tr><td><code>--epochs N</code>, <code>--batch N</code>, <code>--imgsz N</code></td><td>Override those numbers for this run only.</td><td>None</td></tr>
+<tr><td><code>--device X</code></td><td>Force <code>0</code> or <code>cpu</code>.</td><td>None</td></tr>
+<tr><td><code>--dry-run</code></td><td>A switch (no value). <code>action="store_true"</code> means "True if present, False if absent". Check everything, train nothing.</td><td>False</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> <code>python Modeling/train_yolo.py --models yolo11n --epochs 5 --dry-run</code> gives <code>args.models = ["yolo11n"]</code>, <code>args.epochs = 5</code>, <code>args.dry_run = True</code>, everything else <code>None</code>. (Dashes in the option names become underscores in the code.)</div>
+</details>
+
+<details open id="t-seed">
+<summary>_reset_seeds(seed) <span class="badge">lines 65-73</span></summary>
+<div class="io"><span>Input: a number (42)</span><span>Output: nothing (it changes global state)</span></div>
+<div class="one"><b>In one sentence:</b> resets every random number generator to the same starting point.</div>
+<div class="ana"><b>Analogy:</b> before each chef starts, you shuffle the same deck of cards into the same order, so neither chef gets a luckier deck.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">67</td><td>Import torch (lazy).</td></tr>
+<tr><td class="ln">69</td><td>Seed Python's built-in <code>random</code>.</td></tr>
+<tr><td class="ln">70</td><td>Seed NumPy.</td></tr>
+<tr><td class="ln">71</td><td>Seed PyTorch on the CPU.</td></tr>
+<tr><td class="ln">72-73</td><td>If a GPU exists, seed all GPUs too.</td></tr>
+</table>
+<div class="warn"><b>Why it is called before every model:</b> without it, the second model would continue from wherever the random generator stopped after the first, so the two models would not be treated identically.</div>
+</details>
+
+<details open id="t-deps">
+<summary>_import_runtime_deps() <span class="badge">lines 76-86</span></summary>
+<div class="io"><span>Input: none</span><span>Output: the pair <code>(torch, YOLO)</code></span></div>
+<div class="one"><b>In one sentence:</b> imports PyTorch and Ultralytics, and if they are not installed, stops with a friendly message instead of a scary traceback.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">78-81</td><td><code>try:</code> import <code>torch</code> and <code>YOLO</code> from <code>ultralytics</code>.</td></tr>
+<tr><td class="ln">81-85</td><td><code>except ImportError:</code> stop with the message "Missing runtime dependency ... pip install -r requirements-ds.txt".</td></tr>
+<tr><td class="ln">86</td><td>Return the two imported things so the caller can use them.</td></tr>
+</table>
+</details>
+
+<details open id="t-build">
+<summary>build_train_params(cfg, args) <span class="badge">lines 89-100</span></summary>
+<div class="io"><span>Input: config dict, parsed command-line args</span><span>Output: a dict of final training settings</span></div>
+<div class="one"><b>In one sentence:</b> takes the <code>training</code> settings from config.yaml, then replaces any value you overrode on the command line.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">91</td><td><code>dict(cfg.get("training", {}))</code>: copy the training block (copy, so the original config is not changed).</td></tr>
+<tr><td class="ln">92-99</td><td>For each of epochs, batch, imgsz, device: if you passed it on the command line (not <code>None</code>), overwrite the value.</td></tr>
+<tr><td class="ln">100</td><td>Return the merged dict.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> config says <code>epochs: 80</code>. You run with <code>--epochs 5</code>. Result: <code>t_cfg["epochs"] == 5</code>, and <code>t_cfg["batch"]</code> is still <code>16</code>.</div>
+<div class="warn"><b>Watch out:</b> only those four options can be overridden. <code>patience</code>, <code>lr0</code>, etc. must be changed in config.yaml. Overrides break parity only if you apply them to just some models; since they apply to all models in the run, parity is kept.</div>
+</details>
+
+<details open id="t-main">
+<summary>main() <span class="badge">lines 103-195</span></summary>
+<div class="io"><span>Input: none (it reads args and the config itself)</span><span>Output: trained models on disk and a printed summary</span></div>
+<div class="one"><b>In one sentence:</b> the conductor: checks everything, then trains each model in turn with the same rules.</div>
+
+<table>
+<tr><th>Lines</th><th>What happens</th><th>Why</th></tr>
+<tr><td class="ln">105</td><td><code>args = parse_args()</code></td><td>Read the command line.</td></tr>
+<tr><td class="ln">106-107</td><td>Load config; grab the <code>paths</code> block.</td><td>Settings in hand.</td></tr>
+<tr><td class="ln">109-111</td><td>Decide the data.yaml: <code>--data</code> if given, otherwise the config's path resolved from the project root.</td><td>Where is the dataset described?</td></tr>
+<tr><td class="ln">112</td><td><code>inspect_dataset(...)</code></td><td>Verify the dataset and count photos.</td></tr>
+<tr><td class="ln">113-115</td><td>Resolve the runs folder, the model list, and the final training settings.</td><td>Everything needed is now known.</td></tr>
+<tr><td class="ln">117-130</td><td>Print the "plan": dataset root, class count, train and val counts, hyper-parameters, and for each model the starting file and where its <code>best.pt</code> will land.</td><td>So you can see what is about to happen before it happens.</td></tr>
+<tr><td class="ln">132-134</td><td>If <code>--dry-run</code>: print "Validation passed" and <code>return</code> (exit the function) without training.</td><td>A safe rehearsal.</td></tr>
+<tr><td class="ln">136</td><td>Import torch and YOLO.</td><td>Only needed for real training.</td></tr>
+<tr><td class="ln">137</td><td>Pick the device (GPU or CPU).</td><td></td></tr>
+<tr><td class="ln">138-140</td><td>Write <code>runs/resolved_data.yaml</code> (the fixed data.yaml copy).</td><td>Training reads this one, not the original.</td></tr>
+<tr><td class="ln">144</td><td><code>summary = []</code></td><td>A list to collect results for the final printout.</td></tr>
+<tr><td class="ln">145-146</td><td>Start the loop: for each <code>(tag, weights)</code> pair, run name = <code>tag + "_vfn28"</code>.</td><td>One model at a time.</td></tr>
+<tr><td class="ln">148</td><td><code>_reset_seeds(42)</code></td><td>Same random start for each model.</td></tr>
+<tr><td class="ln">150</td><td><code>model = YOLO(weights)</code></td><td>Load the pretrained model. If the file is not on disk, Ultralytics downloads it first (this is why <code>yolov8n.pt</code> and <code>yolo11n.pt</code> appeared in your folder).</td></tr>
+<tr><td class="ln">151</td><td><code>start_time = time.perf_counter()</code></td><td>Start the stopwatch.</td></tr>
+<tr><td class="ln">152-174</td><td><b><code>model.train(...)</code></b>: the real training. See the argument table below.</td><td>All the learning happens here, inside Ultralytics.</td></tr>
+<tr><td class="ln">175</td><td>Elapsed minutes = (now - start) / 60.</td><td>Report training time.</td></tr>
+<tr><td class="ln">176-184</td><td>Work out where <code>best.pt</code> must be, and append a record (model name, folder, best.pt path, minutes) to <code>summary</code>.</td><td>For the final printout.</td></tr>
+<tr><td class="ln">186-188</td><td><code>del model</code> and <code>torch.cuda.empty_cache()</code>.</td><td>Free GPU memory so the next model starts with a clean GPU.</td></tr>
+<tr><td class="ln">190-195</td><td>Print the summary: model, minutes, whether <code>best.pt</code> exists, and its path.</td><td>Confirm the run worked.</td></tr>
+</table>
+
+<h3>The arguments given to <code>model.train(...)</code></h3>
+<table>
+<tr><th>Argument</th><th>Value comes from</th><th>Meaning</th></tr>
+<tr><td><code>data</code></td><td>resolved_data.yaml</td><td>Where the photos, labels and class names are.</td></tr>
+<tr><td><code>imgsz, epochs, patience, batch</code></td><td>config training block</td><td>Resolution, max epochs, early-stop patience, photos per step.</td></tr>
+<tr><td><code>seed, deterministic, workers</code></td><td>config</td><td>Repeatability and background loading.</td></tr>
+<tr><td><code>device</code></td><td>resolve_device</td><td>GPU or CPU.</td></tr>
+<tr><td><code>optimizer, lr0, cos_lr</code></td><td>config</td><td>How the weights get nudged, and the nudge size over time.</td></tr>
+<tr><td><code>fliplr, scale, hsv_h, hsv_s, hsv_v</code></td><td>config</td><td>The augmentations.</td></tr>
+<tr><td><code>project</code> and <code>name</code></td><td>runs_dir and <code>&lt;tag&gt;_vfn28</code></td><td>Output goes to <code>runs/detect/&lt;tag&gt;_vfn28/</code>.</td></tr>
+<tr><td><code>exist_ok=True</code></td><td>fixed</td><td>If that folder exists, reuse (overwrite) it instead of creating <code>..._vfn282</code>.</td></tr>
+<tr><td><code>plots=True</code></td><td>fixed</td><td>Save charts (loss curves, confusion matrix, etc.).</td></tr>
+</table>
+
+<h3>What happens inside <code>model.train()</code> (the part you do not see)</h3>
+<ol>
+<li>Replace the old 80-class output layer with a new 28-class one (because <code>nc: 28</code>), keeping the learned "eyes".</li>
+<li>Repeat for each epoch: go through the training photos 16 at a time, guess, measure error against the label files, nudge weights, apply random augmentation.</li>
+<li>After every epoch, score the model on the val photos. If it is the best so far, save <code>weights/best.pt</code>. Always save <code>weights/last.pt</code> too.</li>
+<li>Stop at epoch 80, or earlier if there was no improvement for <code>patience = 15</code> epochs.</li>
+</ol>
+
+<div class="ex"><b>Worked example (your real run):</b> YOLOv8n ran all 80 epochs in about 26 minutes. YOLO11n found its best score and then did not improve for 15 epochs, so it stopped at epoch 72 after about 24 minutes.</div>
+<div class="danger"><b>Watch out:</b> because of <code>exist_ok=True</code>, running training again for the same model <b>overwrites</b> the old <code>runs/detect/&lt;tag&gt;_vfn28/</code> results. Copy the folder first if you want to keep it.</div>
+</details>
+
+<details open id="t-guard">
+<summary>The last two lines <span class="badge">lines 198-199</span></summary>
+<pre><code>if __name__ == "__main__":
+    main()</code></pre>
+<p>Python sets <code>__name__</code> to <code>"__main__"</code> only when you run this file directly. So <code>python Modeling/train_yolo.py</code> calls <code>main()</code>, but another file doing <code>import train_yolo</code> would not accidentally start a training run.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="bench">benchmark_val.py: the judging round <span class="badge">651 lines</span></h2>
+<p>Goal: judge each trained model on the validation photos on three things (accuracy, speed, best confidence cut-off), choose a winner, and export it. The test photos are never touched.</p>
+
+<details open id="b-args">
+<summary>parse_args() <span class="badge">lines 34-68</span></summary>
+<div class="one"><b>In one sentence:</b> same idea as in train_yolo.py, with benchmark-specific options.</div>
+<table>
+<tr><th>Option</th><th>Meaning</th></tr>
+<tr><td><code>--config</code>, <code>--data</code></td><td>Alternative config / data.yaml.</td></tr>
+<tr><td><code>--models a b</code></td><td>Evaluate only these model tags (their trained folders must exist).</td></tr>
+<tr><td><code>--device</code></td><td>Force GPU or CPU.</td></tr>
+<tr><td><code>--skip-cpu-latency</code></td><td>Skip the CPU speed test (it is the slow part).</td></tr>
+<tr><td><code>--dry-run</code></td><td>Check the val split and that each <code>best.pt</code> is found, without running or writing anything.</td></tr>
+</table>
+</details>
+
+<details open id="b-deps">
+<summary>_import_runtime_deps() <span class="badge">lines 71-81</span></summary>
+<p>Identical to the one in train_yolo.py: import <code>torch</code> and <code>YOLO</code>, or stop with an install hint. It is duplicated rather than shared, which is a minor tidy-up opportunity but harmless.</p>
+</details>
+
+<details open id="b-gt">
+<summary>load_val_ground_truth(val_images, val_label_dir) <span class="badge">lines 84-133</span></summary>
+<div class="io"><span>Input: list of val photos, the val labels folder</span><span>Output: (gt_by_image, counts)</span></div>
+<div class="one"><b>In one sentence:</b> reads the "answer sheet" for every validation photo, converts each box to pixel corners, and tags each photo as single-item, multi-class or same-class multi.</div>
+<div class="ana"><b>Analogy:</b> an answer key for an exam. Each photo gets a list of "food X at this rectangle".</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">88-89</td><td>Create an empty answer dict (<code>gt_by_image</code>) and a counter dict with keys <code>total, empty, single_item, multi_class, same_class_x2plus</code>.</td></tr>
+<tr><td class="ln">91-93</td><td>For each photo, open it just to read its width <code>w</code> and height <code>h</code> in pixels.</td></tr>
+<tr><td class="ln">95</td><td>The label file has the same name with <code>.txt</code>: <code>photo.jpg</code> goes with <code>photo.txt</code>.</td></tr>
+<tr><td class="ln">96-97</td><td>Start empty lists: <code>boxes</code> and <code>classes</code>.</td></tr>
+<tr><td class="ln">99-112</td><td>If the label file exists, read it line by line. Each line is <code>class xc yc bw bh</code>. Skip malformed lines (fewer than 5 numbers). Convert the fractions to pixel corners:
+<pre><code>x1 = (xc - bw/2) * w      y1 = (yc - bh/2) * h
+x2 = (xc + bw/2) * w      y2 = (yc + bh/2) * h</code></pre></td></tr>
+<tr><td class="ln">114-123</td><td>Count boxes and distinct classes. 0 boxes = <code>empty</code>; 1 box = <code>single_item</code>; 2+ boxes with 2+ different classes = <code>multi_class</code>; 2+ boxes of one class = <code>same_class_x2plus</code>.</td></tr>
+<tr><td class="ln">125-131</td><td>Add 1 to <code>total</code> and to the category; store <code>boxes</code> (as an N x 4 array), <code>classes</code>, and <code>category</code> under the photo's file name.</td></tr>
+<tr><td class="ln">133</td><td>Return the answer dict and the counts.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> a 640 x 480 photo whose label line is <code>3 0.50 0.50 0.40 0.60</code>:
+<pre><code>x1 = (0.50 - 0.20) * 640 = 192      y1 = (0.50 - 0.30) * 480 =  96
+x2 = (0.50 + 0.20) * 640 = 448      y2 = (0.50 + 0.30) * 480 = 288
+-> class 3, box [192, 96, 448, 288], category "single_item"</code></pre>
+If the file also had a second line with a different class, the category would be <code>multi_class</code>.</div>
+<div class="warn"><b>Why categories?</b> The project plan wants results for multi-food plates reported separately, because a model can look good overall while failing on crowded plates.</div>
+</details>
+
+<details open id="b-iou">
+<summary>compute_iou_matrix(boxes_a, boxes_b) <span class="badge">lines 136-154</span></summary>
+<div class="io"><span>Input: N boxes and M boxes (each as [x1,y1,x2,y2])</span><span>Output: an N x M table of IoU values</span></div>
+<div class="one"><b>In one sentence:</b> for every pair (prediction, real box) it computes how much they overlap.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">138-139</td><td>If either list is empty, return an all-zero table of the right size.</td></tr>
+<tr><td class="ln">141-144</td><td>Find the overlap rectangle's corners: <code>x1 = max of the left edges</code>, <code>y1 = max of the top edges</code>, <code>x2 = min of the right edges</code>, <code>y2 = min of the bottom edges</code>. The <code>[:, None, 0]</code> and <code>[None, :, 0]</code> tricks (called broadcasting) line up every box of A against every box of B in one go, with no loops.</td></tr>
+<tr><td class="ln">146</td><td>Overlap area = width x height, with <code>max(0, ...)</code> so non-overlapping boxes give 0 instead of a negative number.</td></tr>
+<tr><td class="ln">147-152</td><td>Area of every box in A and in B.</td></tr>
+<tr><td class="ln">153</td><td><code>union = area_a + area_b - overlap</code> (subtract the overlap, which was counted twice).</td></tr>
+<tr><td class="ln">154</td><td><code>IoU = overlap / union</code>, or 0 where the union is 0 (avoids dividing by zero).</td></tr>
+</table>
+<div class="ex"><b>Worked examples:</b>
+<pre><code>A = [0,0,100,100]   B = [50,50,150,150]
+overlap = 50 x 50 = 2500 ; union = 10000 + 10000 - 2500 = 17500 ; IoU = 0.143   (poor match)
+
+A = [0,0,100,100]   B = [10,10,110,110]
+overlap = 90 x 90 = 8100 ; union = 20000 - 8100 = 11900 ; IoU = 0.68   (good match, passes the 0.50 rule)</code></pre></div>
+</details>
+
+<details open id="b-prf">
+<summary>_prf(tp, fp, fn) <span class="badge">lines 157-162</span></summary>
+<div class="io"><span>Input: counts of true positives, false positives, false negatives</span><span>Output: (precision, recall, F1)</span></div>
+<div class="one"><b>In one sentence:</b> turns counts into precision, recall and F1, and returns 0 instead of crashing when a denominator would be zero.</div>
+<table>
+<tr><th>Line</th><th>Formula</th></tr>
+<tr><td class="ln">159</td><td>precision = tp / (tp + fp)</td></tr>
+<tr><td class="ln">160</td><td>recall = tp / (tp + fn)</td></tr>
+<tr><td class="ln">161</td><td>F1 = 2 x precision x recall / (precision + recall)</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> tp = 8, fp = 2, fn = 4. Precision = 8/10 = 0.80. Recall = 8/12 = 0.667. F1 = 2 x 0.8 x 0.667 / 1.467 = 0.727.</div>
+</details>
+
+<details open id="b-eval">
+<summary>evaluate_conf_threshold(preds_by_image, gt_by_image, conf_thresh, iou_thresh) <span class="badge">lines 165-258</span></summary>
+<div class="io"><span>Input: all saved predictions, the answer key, one confidence cut-off, the IoU rule (0.50)</span><span>Output: a dict of scores for that cut-off</span></div>
+<div class="one"><b>In one sentence:</b> pretends the model only reported boxes at or above the cut-off, matches them one-to-one against the real boxes, and counts right, wrong and missed.</div>
+<div class="ana"><b>Analogy:</b> a teacher marking an exam. Answers the student was "not confident enough" about are covered with tape (the cut-off). The teacher then ticks each remaining answer that matches a key entry. Every key entry can be ticked only once.</div>
+
+<h3>Part 1: set up the score buckets (lines 172-177)</h3>
+<p>Four buckets, each holding <code>[tp, fp, fn]</code>: <code>all</code>, <code>multi_item</code>, <code>multi_class</code>, <code>same_class_x2plus</code>.</p>
+
+<h3>Part 2: loop over every photo (lines 179-231)</h3>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">180-182</td><td>Get this photo's real boxes, real classes and category.</td></tr>
+<tr><td class="ln">184-188</td><td>Get this photo's saved predictions and <b>keep only those with confidence >= cut-off</b> (<code>keep = confs >= conf_thresh</code>).</td></tr>
+<tr><td class="ln">190-192</td><td>Sort the kept predictions from most to least confident.</td></tr>
+<tr><td class="ln">194-196</td><td><code>matched_gt</code> = set of real boxes already used. <code>tp</code> and <code>fp</code> start at 0.</td></tr>
+<tr><td class="ln">198-199</td><td>If there are both predictions and real boxes, compute the IoU table.</td></tr>
+<tr><td class="ln">200-203</td><td>For each prediction (most confident first), look only at real boxes of the <b>same class</b>.</td></tr>
+<tr><td class="ln">204-210</td><td>Among those not already matched, find the one with the highest IoU that is at least 0.50 (<code>best_iou</code> starts at the threshold, so anything lower is never accepted).</td></tr>
+<tr><td class="ln">211-215</td><td>Found one: mark it used and add 1 to <code>tp</code>. None found: add 1 to <code>fp</code>.</td></tr>
+<tr><td class="ln">216-217</td><td>If the photo has no real boxes (or no predictions), every prediction is a false positive.</td></tr>
+<tr><td class="ln">219</td><td><code>fn = real boxes - matched real boxes</code> (the ones nobody found).</td></tr>
+<tr><td class="ln">221-231</td><td>Add this photo's tp/fp/fn to the <code>all</code> bucket. If the photo is multi-food, also add to <code>multi_item</code> and to its own category bucket.</td></tr>
+</table>
+
+<h3>Part 3: compute final numbers (lines 233-258)</h3>
+<table>
+<tr><th>Output key</th><th>Meaning</th></tr>
+<tr><td><code>precision, recall, f1</code></td><td>Overall, from the <code>all</code> bucket.</td></tr>
+<tr><td><code>tp, fp, fn</code></td><td>Raw totals.</td></tr>
+<tr><td><code>fp_per_image / fn_per_image</code></td><td>Average ghost boxes / missed foods per photo. Practical meaning: how many boxes a user must delete or add.</td></tr>
+<tr><td><code>multi_precision, multi_recall, multi_f1</code></td><td>Same scores but only on photos with 2+ foods.</td></tr>
+<tr><td><code>multi_class_recall, same_class_x2plus_recall</code></td><td>Recall on each kind of multi-food photo.</td></tr>
+<tr><td><code>balanced_score</code></td><td><code>0.5 x overall F1 + 0.5 x multi-item F1</code>. The number used to pick the best cut-off.</td></tr>
+</table>
+
+<div class="ex"><b>Worked example, one photo.</b> Real boxes: steak (class 3) and broccoli (class 5). Saved predictions: steak 0.91 (IoU 0.80 with the real steak) and bread 0.31 (overlaps nothing).
+<pre><code>cut-off 0.25: keep steak and bread.
+   steak -> matches real steak  -> TP = 1
+   bread -> no real bread       -> FP = 1
+   broccoli never predicted     -> FN = 1
+   result: tp 1, fp 1, fn 1  (precision 0.50, recall 0.50)
+
+cut-off 0.35: bread (0.31) is dropped.
+   result: tp 1, fp 0, fn 1  (precision 1.00, recall 0.50)</code></pre>
+Raising the cut-off removed the ghost box but did not bring back the missed broccoli. That trade-off is exactly what the sweep measures.</div>
+<div class="warn"><b>Why "one-to-one"?</b> If YOLO draws two boxes on one steak, the first takes the match and the second has nothing left to match, so it counts as a false positive. Duplicates are punished, as they should be.</div>
+</details>
+
+<details open id="b-lat">
+<summary>measure_latency(weights_path, image_paths, imgsz, device_str, warmup, max_images) <span class="badge">lines 261-300</span></summary>
+<div class="io"><span>Input: a model file, photos, image size, device, warm-up count, how many photos to time</span><span>Output: dict with mean_ms, median_ms, p95_ms, n_images</span></div>
+<div class="one"><b>In one sentence:</b> times how long the model takes to predict one photo at a time.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">270-271</td><td>Import torch/YOLO and load the model from the <code>best.pt</code> file.</td></tr>
+<tr><td class="ln">272-273</td><td><code>sample</code> = the first <code>max_images</code> photos (100 for GPU, 20 for CPU). <code>is_cuda</code> = "are we really using a GPU?".</td></tr>
+<tr><td class="ln">275-278</td><td><b>Warm-up</b>: predict a few photos and throw the timings away. The first predictions are slow because the GPU is allocating memory and compiling kernels. Then wait for the GPU to finish.</td></tr>
+<tr><td class="ln">280-288</td><td><b>Timed loop</b>: for each photo, (GPU only) <code>synchronize()</code>, start the clock, predict, (GPU only) <code>synchronize()</code> again, stop the clock, store milliseconds.</td></tr>
+<tr><td class="ln">290-292</td><td>Delete the model and free GPU memory.</td></tr>
+<tr><td class="ln">294-300</td><td>Turn the timings into mean, median, and 95th percentile (P95: 95% of photos were faster than this), rounded to 2 decimals.</td></tr>
+</table>
+<div class="warn"><b>Why <code>synchronize()</code>?</b> The GPU works asynchronously: Python tells it to start and immediately moves to the next line. Without waiting, the clock would stop before the GPU is done and the timing would look unrealistically fast.<br/><br/>
+<b>What is included in the time:</b> the call passes a file path, so the timing covers reading the image, resizing, the network, and NMS. That is the realistic end-to-end cost for the app, not just the raw neural network.</div>
+<div class="ex"><b>Your real results:</b> YOLO11n averaged 11.34 ms per photo on the GPU and 24.66 ms on the CPU. Both are far under the 100 ms target.</div>
+</details>
+
+<details open id="b-pred">
+<summary>collect_val_predictions(weights_path, val_images, imgsz, predict_iou, device_str, min_conf) <span class="badge">lines 303-342</span></summary>
+<div class="io"><span>Input: model file, val photos, settings, a low confidence floor (0.05)</span><span>Output: dict keyed by photo name with <code>boxes</code>, <code>confs</code>, <code>classes</code> arrays</span></div>
+<div class="one"><b>In one sentence:</b> runs the model once on every val photo, keeping even low-confidence boxes, and stores everything in memory.</div>
+<div class="ana"><b>Analogy:</b> collect all the student's answers, even the shaky ones, once. Later you can cover shaky answers at different levels without re-asking the student.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">312-314</td><td>Load the model; create the empty result dict.</td></tr>
+<tr><td class="ln">316-324</td><td>For each photo, <code>model.predict(...)</code> with <code>conf = min_conf</code> (0.05) and <code>iou = predict_iou</code> (0.70, the NMS duplicate rule).</td></tr>
+<tr><td class="ln">325</td><td>Take the boxes of the first (only) result.</td></tr>
+<tr><td class="ln">326-331</td><td>No boxes found: store empty arrays of the right shapes: (0, 4) boxes, (0,) confs, (0,) classes.</td></tr>
+<tr><td class="ln">332-337</td><td>Otherwise store: <code>boxes.xyxy</code> (pixel corners), <code>boxes.conf</code> (confidence) and <code>boxes.cls</code> (class number). <code>.cpu().numpy()</code> moves the data from GPU memory to normal memory and converts to NumPy, which the matching code needs.</td></tr>
+<tr><td class="ln">339-342</td><td>Free the model and GPU memory; return the dict.</td></tr>
+</table>
+<div class="ex"><b>Worked example:</b> for one photo the stored entry could be <code>boxes = [[190,95,450,290],[10,20,80,70]]</code>, <code>confs = [0.91, 0.31]</code>, <code>classes = [3, 12]</code>. That is the data <code>evaluate_conf_threshold</code> filters ten different ways.</div>
+</details>
+
+<details open id="b-report">
+<summary>write_markdown_report(...) <span class="badge">lines 345-424</span></summary>
+<div class="io"><span>Input: summaries of each model, the sweep table, the winner, val counts, latency target</span><span>Output: writes <code>reports/val_benchmark_report.md</code></span></div>
+<div class="one"><b>In one sentence:</b> builds the human-readable report by assembling lines of Markdown text and saving them.</div>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">355-357</td><td>Create the folder if needed; remember the winner's tag and filter the sweep table to the winner's rows.</td></tr>
+<tr><td class="ln">359-376</td><td>Title, timestamp, the "val only, test untouched" statement, section 1 (how many val photos of each kind), and the header of the section 2 table.</td></tr>
+<tr><td class="ln">377-382</td><td>One table row per model: precision, recall, mAP@50, mAP@50-95, best confidence, balanced F1, FP per image.</td></tr>
+<tr><td class="ln">384-400</td><td>Section 3, the latency table. PASS if mean latency is below the target (100 ms), otherwise FAIL. If you skipped the CPU test, it prints "Skipped".</td></tr>
+<tr><td class="ln">402-416</td><td>Section 4 (the winner, its recommended confidence, where it was exported) and the header of section 5.</td></tr>
+<tr><td class="ln">417-422</td><td>One row per confidence cut-off for the winner only.</td></tr>
+<tr><td class="ln">424</td><td>Join all lines with newlines and write the file.</td></tr>
+</table>
+<div class="warn"><b>Watch out:</b> the report title on line 360 is hard-coded as "YOLOv8n vs. YOLO11n". If you add a third model, the table will show it but the title will not change.</div>
+</details>
+
+<details open id="b-main">
+<summary>main() <span class="badge">lines 427-647</span></summary>
+<div class="io"><span>Input: none</span><span>Output: exported model, metadata, CSV and report</span></div>
+<div class="one"><b>In one sentence:</b> for each trained model it measures accuracy, speed and the confidence sweep, picks the winner and exports everything.</div>
+
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">429-435</td><td>Read args and config. <b>Safety lock:</b> if <code>benchmark.split</code> is not <code>"val"</code>, raise an error immediately.</td></tr>
+<tr><td class="ln">437-447</td><td>Resolve all paths (data.yaml, runs, models export, reports) and the model list.</td></tr>
+<tr><td class="ln">449-451</td><td>Call <code>load_val_ground_truth</code> to build the answer key and counts.</td></tr>
+<tr><td class="ln">453-460</td><td>Print the plan and the val breakdown.</td></tr>
+<tr><td class="ln">462-468</td><td>For each model tag, look for <code>runs/detect/&lt;tag&gt;_vfn28/weights/best.pt</code>. Print FOUND or MISSING and collect the found ones into <code>available</code>.</td></tr>
+<tr><td class="ln">470-472</td><td><code>--dry-run</code>: stop here without doing anything heavy.</td></tr>
+<tr><td class="ln">474-477</td><td>If nothing was found, stop with "Run train_yolo.py first".</td></tr>
+<tr><td class="ln">479-483</td><td>Import libraries, pick the device, write <code>resolved_data.yaml</code>.</td></tr>
+<tr><td class="ln">485-490</td><td>Read settings: image size, batch, IoU rule, predict IoU, the list of confidence cut-offs. <code>min_conf_floor = min(0.05, lowest cut-off)</code> which is 0.05.</td></tr>
+<tr><td class="ln">492-493</td><td>Empty lists for sweep rows and per-model summaries.</td></tr>
+</table>
+
+<h3>The per-model loop (lines 495-572): five stages</h3>
+<table>
+<tr><th>Stage</th><th>Lines</th><th>What happens</th></tr>
+<tr><td><b>A. Official scores</b></td><td class="ln">497-513</td><td><code>yolo_model.val(...)</code> is Ultralytics' own evaluation on the val split. It gives precision, recall, mAP@50 and mAP@50-95. Then free the model.</td></tr>
+<tr><td><b>B. Speed</b></td><td class="ln">515-535</td><td>Call <code>measure_latency</code> on the main device (100 photos). Unless skipped, also on the CPU (20 photos). If the main device already is the CPU, reuse that result.</td></tr>
+<tr><td><b>C. Predictions</b></td><td class="ln">537-544</td><td><code>collect_val_predictions</code>: one pass at conf 0.05.</td></tr>
+<tr><td><b>D. Sweep</b></td><td class="ln">546-551</td><td>For each of the ten cut-offs, call <code>evaluate_conf_threshold</code>. Tag each result with the model name and add it to the lists.</td></tr>
+<tr><td><b>E. Best cut-off</b></td><td class="ln">553-572</td><td>Pick the row with the highest <code>balanced_score</code> (ties: fewer false positives per image). Save a summary record for this model with all its numbers.</td></tr>
+</table>
+
+<h3>After the loop (lines 574-647)</h3>
+<table>
+<tr><th>Lines</th><th>What happens</th></tr>
+<tr><td class="ln">574-577</td><td><b>Pick the winner:</b> highest mAP@50-95; ties broken by mAP@50, then by lower latency.</td></tr>
+<tr><td class="ln">579-581</td><td>Create <code>models/</code> and <code>shutil.copy2</code> the winner's <code>best.pt</code> to <code>models/best.pt</code>. (<code>copy2</code> also preserves file timestamps.)</td></tr>
+<tr><td class="ln">583-605</td><td>Write <code>models/model_meta.json</code>: winner name, weights paths, recommended confidence, image size, class count, val metrics, latency, "evaluated_split: val", and a UTC timestamp. The ICT team and later steps can read this instead of guessing.</td></tr>
+<tr><td class="ln">607-629</td><td>Turn all sweep rows into a table (pandas DataFrame), reorder columns, and save <code>reports/val_conf_sweep.csv</code>.</td></tr>
+<tr><td class="ln">631-640</td><td>Create <code>reports/val_benchmark_report.md</code>.</td></tr>
+<tr><td class="ln">642-647</td><td>Print where everything was saved.</td></tr>
+</table>
+
+<div class="ex"><b>Worked example (your real result):</b>
+<pre><code>YOLOv8n : mAP@50-95 = 0.4465   best conf 0.30
+YOLO11n : mAP@50-95 = 0.4753   best conf 0.25    &lt;- higher, so it wins
+-> models/best.pt  = copy of runs/detect/yolo11n_vfn28/weights/best.pt
+-> model_meta.json says "recommended_conf_threshold": 0.25</code></pre></div>
+</details>
+
+<details open>
+<summary>The last two lines <span class="badge">lines 650-651</span></summary>
+<p>Same <code>if __name__ == "__main__": main()</code> pattern as in train_yolo.py.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="trace">One full run, start to finish</h2>
+<div class="card">
+<h3 style="margin-top:0">Command 1: <code>python Modeling/train_yolo.py</code></h3>
+<ol>
+<li>Reads <code>config.yaml</code> (<code>load_config</code>).</li>
+<li>Finds and checks <code>../yolo_dataset/data.yaml</code>: 3,576 train photos, 28 classes (<code>inspect_dataset</code>).</li>
+<li>Prints the plan, then writes <code>runs/resolved_data.yaml</code>.</li>
+<li>Model 1: reset seed, load <code>yolov8n.pt</code> (downloaded if missing), train up to 80 epochs, save <code>runs/detect/yolov8n_vfn28/weights/best.pt</code>, free the GPU.</li>
+<li>Model 2: reset seed, load <code>yolo11n.pt</code>, train (stopped early at epoch 72), save <code>runs/detect/yolo11n_vfn28/weights/best.pt</code>.</li>
+<li>Print the summary.</li>
+</ol>
+<h3>Command 2: <code>python Modeling/benchmark_val.py</code></h3>
+<ol>
+<li>Reads the config, checks the val-only lock, loads the answer key for the val photos.</li>
+<li>Finds both <code>best.pt</code> files.</li>
+<li>For each model: official scores, speed on GPU and CPU, one prediction pass, then the ten-cut-off sweep and its best cut-off.</li>
+<li>Picks YOLO11n (higher mAP@50-95), copies it to <code>models/best.pt</code>.</li>
+<li>Writes <code>model_meta.json</code>, <code>val_conf_sweep.csv</code> and <code>val_benchmark_report.md</code>.</li>
+</ol>
+<h3>Files you end up with</h3>
+<pre><code>Food_calorie_model/
+├── runs/resolved_data.yaml
+├── runs/detect/yolov8n_vfn28/ ... weights/best.pt, charts
+├── runs/detect/yolo11n_vfn28/ ... weights/best.pt, charts
+├── models/best.pt              <- the winner (give this to ICT)
+├── models/model_meta.json
+├── reports/val_conf_sweep.csv
+└── reports/val_benchmark_report.md</code></pre>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="quirks">Good to know (things I noticed while reading the code)</h2>
+<div class="card">
+<ol>
+<li><b>Two different measuring systems appear in the report.</b> Section 2 (precision, recall, mAP) comes from Ultralytics' own <code>val()</code>, which uses its own settings. Section 5 (the sweep) comes from the custom matching code in this file (class-aware, greedy, IoU 0.50, chosen confidence). Their precision and recall will not be identical, and that is normal.</li>
+<li><b>The winner and the best cut-off are chosen differently.</b> The model is chosen by mAP@50-95. The confidence cut-off is chosen by the sweep's <code>balanced_score</code>.</li>
+<li><b>The val photos are "used up".</b> Ultralytics picks <code>best.pt</code> using val, then this script picks the winner and the cut-off using val. That is why the plan holds the test set back for Step 6: the val numbers are slightly optimistic and the test numbers are the honest ones.</li>
+<li><b>Latency is end-to-end</b> (it includes reading the image and NMS), which makes it a realistic number for the app.</li>
+<li><b><code>exist_ok=True</code> overwrites</b> an earlier run of the same model (see the training section).</li>
+<li><b>Report title is hard-coded</b> to "YOLOv8n vs. YOLO11n" (benchmark_val.py line 360).</li>
+<li><b>Small duplication:</b> <code>_import_runtime_deps</code> exists in both scripts. It could live in utils.py, but it is harmless as it is.</li>
+</ol>
+</div>
+
+</main>
+</div>
+<script>
+  function t(open){document.querySelectorAll("details").forEach(function(d){d.open=open;});}
+</script>
+</body>
+</html>
