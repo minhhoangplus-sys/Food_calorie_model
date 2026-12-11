@@ -1,0 +1,939 @@
+{
+  "metadata": {
+    "version": "2.0.0",
+    "dataset_version": "v2_25class",
+    "generated_at_utc": "2026-12-05T09:25:51Z",
+    "num_classes": 25,
+    "num_groups": 2,
+    "num_variants": 5,
+    "usda_source": "USDA FoodData Central - SR Legacy (April 2018)",
+    "density_source": "FAO/INFOODS Density Database v2.0 + USDA FDC volume-to-weight conversions",
+    "portion_multipliers": {
+      "Small": 0.75,
+      "Standard": 1.0,
+      "Large": 1.5
+    },
+    "portion_classification_thresholds": {
+      "Small": "ratio < 0.80",
+      "Standard": "0.80 <= ratio <= 1.20",
+      "Large": "ratio > 1.20"
+    },
+    "calorie_formulas": {
+      "mass_g": "volume_cm3 * density_g_per_cm3",
+      "kcal": "(mass_g * kcal_per_100g) / 100.0"
+    }
+  },
+  "id_to_class": {
+    "0": "avocado",
+    "1": "bacon",
+    "2": "baked_beans",
+    "3": "baked_potato",
+    "4": "broccoli",
+    "5": "cabbage",
+    "6": "carrot",
+    "7": "cheese_burger",
+    "8": "chicken",
+    "9": "chicken_tender",
+    "10": "chips",
+    "11": "french_fries",
+    "12": "fried_egg",
+    "13": "fried_rice",
+    "14": "green_beans",
+    "15": "hash_brown",
+    "16": "mashed_potatoes",
+    "17": "pancake",
+    "18": "pasta",
+    "19": "pizza",
+    "20": "red_meat",
+    "21": "shrimp",
+    "22": "waffle",
+    "23": "white_rice",
+    "24": "yeast_bread"
+  },
+  "foods": {
+    "avocado": {
+      "yolo_id": 0,
+      "class_name": "avocado",
+      "is_group": false,
+      "fdc_id": 171705,
+      "usda_description": "Avocados, raw, all commercial varieties",
+      "kcal_per_100g": 160.0,
+      "standard_serving_g": 100.0,
+      "preparation_notes": "Raw peeled and pitted avocado flesh (0.5 medium avocado), plain without dressing.",
+      "density_g_per_cm3": 0.97,
+      "density_basis": "direct_reference",
+      "density_source": "USDA FDC 171705 volume-to-weight (1 cup pureed = 230 g / 236.59 cm3 = 0.972 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 75.0,
+          "kcal": 120.0
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 100.0,
+          "kcal": 160.0
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 150.0,
+          "kcal": 240.0
+        }
+      }
+    },
+    "bacon": {
+      "yolo_id": 1,
+      "class_name": "bacon",
+      "is_group": false,
+      "fdc_id": 167914,
+      "usda_description": "Pork, cured, bacon, cooked, baked",
+      "kcal_per_100g": 548.0,
+      "standard_serving_g": 24.3,
+      "preparation_notes": "Cured pork bacon, baked/pan-cooked until crisp and drained (3 slices at 8.1 g).",
+      "density_g_per_cm3": 0.85,
+      "density_basis": "direct_reference",
+      "density_source": "Food engineering estimate for plated crisp cured pork strips (FAO raw pork medium = 0.93 g/mL).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 18.2,
+          "kcal": 99.7
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 24.3,
+          "kcal": 133.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 36.5,
+          "kcal": 200.0
+        }
+      }
+    },
+    "baked_beans": {
+      "yolo_id": 2,
+      "class_name": "baked_beans",
+      "is_group": false,
+      "fdc_id": 175182,
+      "usda_description": "Beans, baked, canned, plain or vegetarian",
+      "kcal_per_100g": 94.0,
+      "standard_serving_g": 127.0,
+      "preparation_notes": "Canned vegetarian/plain baked beans in tomato-sugar sauce, heated (0.5 cup).",
+      "density_g_per_cm3": 1.07,
+      "density_basis": "direct_reference",
+      "density_source": "USDA FDC 175182 volume-to-weight (1 cup = 254 g / 236.59 cm3 = 1.074 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 95.2,
+          "kcal": 89.5
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 127.0,
+          "kcal": 119.4
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 190.5,
+          "kcal": 179.1
+        }
+      }
+    },
+    "baked_potato": {
+      "yolo_id": 3,
+      "class_name": "baked_potato",
+      "is_group": false,
+      "fdc_id": 2709527,
+      "usda_description": "Potato, baked, peel eaten, with cheese",
+      "kcal_per_100g": 153.0,
+      "standard_serving_g": 315.0,
+      "preparation_notes": "Baked with skin, topped or stuffed with cheese (FNDDS record). A plain unfilled baked potato is lower (about 93 kcal/100 g).",
+      "density_g_per_cm3": 1.05,
+      "density_basis": "direct_reference",
+      "density_source": "Whole cooked potato tuber density estimate (~1.05 g/cm3; FAO boiled cubed bulk = 0.59 g/mL).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 236.2,
+          "kcal": 361.4
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 315.0,
+          "kcal": 481.9
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 472.5,
+          "kcal": 722.9
+        }
+      }
+    },
+    "broccoli": {
+      "yolo_id": 4,
+      "class_name": "broccoli",
+      "is_group": false,
+      "fdc_id": 169967,
+      "usda_description": "Broccoli, cooked, boiled, drained, without salt",
+      "kcal_per_100g": 35.0,
+      "standard_serving_g": 156.0,
+      "preparation_notes": "Cooked/steamed/boiled broccoli florets, drained, without added butter or oil (1 cup chopped).",
+      "density_g_per_cm3": 0.6,
+      "density_basis": "direct_reference",
+      "density_source": "Project benchmark / USDA FDC 169967 florets bulk density (~0.60 g/cm3; chopped 1 cup = 156 g / 236.59 cm3 = 0.659).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 117.0,
+          "kcal": 41.0
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 156.0,
+          "kcal": 54.6
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 234.0,
+          "kcal": 81.9
+        }
+      }
+    },
+    "cabbage": {
+      "yolo_id": 5,
+      "class_name": "cabbage",
+      "is_group": false,
+      "fdc_id": 169975,
+      "usda_description": "Cabbage, raw",
+      "kcal_per_100g": 25.0,
+      "standard_serving_g": 89.0,
+      "preparation_notes": "Raw cabbage. Dressed coleslaw (about 100 kcal/100 g) or oil-cooked cabbage is higher, so energy may be underestimated for those.",
+      "density_g_per_cm3": 0.38,
+      "density_basis": "direct_reference",
+      "density_source": "USDA FDC 169975 volume-to-weight (1 cup chopped raw = 89 g / 236.59 cm3 = 0.376 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 66.8,
+          "kcal": 16.7
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 89.0,
+          "kcal": 22.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 133.5,
+          "kcal": 33.4
+        }
+      }
+    },
+    "carrot": {
+      "yolo_id": 6,
+      "class_name": "carrot",
+      "is_group": false,
+      "fdc_id": 170393,
+      "usda_description": "Carrots, raw",
+      "kcal_per_100g": 41.0,
+      "standard_serving_g": 122.0,
+      "preparation_notes": "Raw carrot. Roasted or glazed carrot with oil or butter is higher; the effect per serving is small.",
+      "density_g_per_cm3": 0.54,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('Carrot, raw, chopped' = 0.54 g/mL, KEN; matches USDA 128 g/cup = 0.541 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 91.5,
+          "kcal": 37.5
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 122.0,
+          "kcal": 50.0
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 183.0,
+          "kcal": 75.0
+        }
+      }
+    },
+    "cheese_burger": {
+      "yolo_id": 7,
+      "class_name": "cheese_burger",
+      "is_group": false,
+      "fdc_id": 170691,
+      "usda_description": "Fast foods, cheeseburger; single, regular patty, with condiments",
+      "kcal_per_100g": 270.0,
+      "standard_serving_g": 127.0,
+      "preparation_notes": "Single grilled beef patty with cheese on white bun with standard condiments (1 regular burger).",
+      "density_g_per_cm3": 0.45,
+      "density_basis": "direct_reference",
+      "density_source": "Composite assembly estimate (aerated bun ~0.29 g/cm3 + beef/cheese ~1.0 g/cm3; 127 g / ~280 cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 95.2,
+          "kcal": 257.0
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 127.0,
+          "kcal": 342.9
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 190.5,
+          "kcal": 514.4
+        }
+      }
+    },
+    "chicken": {
+      "yolo_id": 8,
+      "class_name": "chicken",
+      "is_group": true,
+      "fdc_id": null,
+      "usda_description": "Group of: chicken_breast, chicken_thigh",
+      "kcal_per_100g": 198.5,
+      "standard_serving_g": 138.5,
+      "preparation_notes": "Merged group of chicken_breast, chicken_thigh. Default nutrition and density values are the arithmetic mean of its variants (1 decimal); select a specific variant in the UI for exact cut values.",
+      "density_g_per_cm3": 1.0,
+      "density_basis": "derived_mean_of_variants",
+      "density_source": "Derived arithmetic mean of variants: chicken_breast (1.05 g/cm3), chicken_thigh (1.02 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 103.9,
+          "kcal": 206.2
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 138.5,
+          "kcal": 274.9
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 207.8,
+          "kcal": 412.5
+        }
+      },
+      "variants": {
+        "chicken_breast": {
+          "fdc_id": 171477,
+          "usda_description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+          "kcal_per_100g": 165.0,
+          "standard_serving_g": 140.0,
+          "density_g_per_cm3": 1.05,
+          "density_source": "Project benchmark / solid cooked poultry tissue density (~1.05 g/cm3; FAO poultry mixture = 1.038 g/mL).",
+          "preparation_notes": "Boneless, skinless chicken breast, roasted or grilled without breading or heavy oil (~5 oz cooked).",
+          "portion_presets": {
+            "Small": {
+              "multiplier": 0.75,
+              "grams": 105.0,
+              "kcal": 173.2
+            },
+            "Standard": {
+              "multiplier": 1.0,
+              "grams": 140.0,
+              "kcal": 231.0
+            },
+            "Large": {
+              "multiplier": 1.5,
+              "grams": 210.0,
+              "kcal": 346.5
+            }
+          }
+        },
+        "chicken_thigh": {
+          "fdc_id": 173625,
+          "usda_description": "Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted",
+          "kcal_per_100g": 232.0,
+          "standard_serving_g": 137.0,
+          "density_g_per_cm3": 1.02,
+          "density_source": "Solid cooked poultry dark-meat tissue with skin (~1.02 g/cm3; slightly lower than lean breast 1.05).",
+          "preparation_notes": "Roasted/baked chicken thigh, meat and skin included, unbreaded (1 thigh).",
+          "portion_presets": {
+            "Small": {
+              "multiplier": 0.75,
+              "grams": 102.8,
+              "kcal": 238.5
+            },
+            "Standard": {
+              "multiplier": 1.0,
+              "grams": 137.0,
+              "kcal": 317.8
+            },
+            "Large": {
+              "multiplier": 1.5,
+              "grams": 205.5,
+              "kcal": 476.8
+            }
+          }
+        }
+      }
+    },
+    "chicken_tender": {
+      "yolo_id": 9,
+      "class_name": "chicken_tender",
+      "is_group": false,
+      "fdc_id": 173321,
+      "usda_description": "Fast foods, chicken tenders",
+      "kcal_per_100g": 271.0,
+      "standard_serving_g": 120.0,
+      "preparation_notes": "Breaded and deep-fried chicken breast tenderloin strips, without dipping sauce (4 strips at 30 g).",
+      "density_g_per_cm3": 0.82,
+      "density_basis": "direct_reference",
+      "density_source": "Plated breaded fried poultry estimate (meat core ~1.05 g/cm3 + crispy porous breading).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 90.0,
+          "kcal": 243.9
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 120.0,
+          "kcal": 325.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 180.0,
+          "kcal": 487.8
+        }
+      }
+    },
+    "chips": {
+      "yolo_id": 10,
+      "class_name": "chips",
+      "is_group": false,
+      "fdc_id": 167558,
+      "usda_description": "Snacks, tortilla chips, plain, white corn, salted",
+      "kcal_per_100g": 472.0,
+      "standard_serving_g": 28.0,
+      "preparation_notes": "Plain salted tortilla (corn) chips, served dry. Nachos with cheese or toppings are higher in energy per serving and are not modelled.",
+      "density_g_per_cm3": 0.09,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('Potato chips' = 0.09 g/mL, RC).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 21.0,
+          "kcal": 99.1
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 28.0,
+          "kcal": 132.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 42.0,
+          "kcal": 198.2
+        }
+      }
+    },
+    "french_fries": {
+      "yolo_id": 11,
+      "class_name": "french_fries",
+      "is_group": false,
+      "fdc_id": 170698,
+      "usda_description": "Fast foods, potato, french fried in vegetable oil",
+      "kcal_per_100g": 312.0,
+      "standard_serving_g": 117.0,
+      "preparation_notes": "Deep-fried potato strips in vegetable oil, salted, without cheese or chili toppings (1 medium serving).",
+      "density_g_per_cm3": 0.45,
+      "density_basis": "direct_reference",
+      "density_source": "Bulk piled fried potato strips estimate (inter-piece air voids; ~0.40-0.50 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 87.8,
+          "kcal": 273.9
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 117.0,
+          "kcal": 365.0
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 175.5,
+          "kcal": 547.6
+        }
+      }
+    },
+    "fried_egg": {
+      "yolo_id": 12,
+      "class_name": "fried_egg",
+      "is_group": false,
+      "fdc_id": 173423,
+      "usda_description": "Egg, whole, cooked, fried",
+      "kcal_per_100g": 196.0,
+      "standard_serving_g": 46.0,
+      "preparation_notes": "Whole large chicken egg pan-fried in minimal cooking fat/oil (1 large egg).",
+      "density_g_per_cm3": 0.98,
+      "density_basis": "direct_reference",
+      "density_source": "Whole flat cooked egg on plate (yolk/albumen tissue ~1.03 g/cm3; FAO 0.60 is chopped cup bulk).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 34.5,
+          "kcal": 67.6
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 46.0,
+          "kcal": 90.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 69.0,
+          "kcal": 135.2
+        }
+      }
+    },
+    "fried_rice": {
+      "yolo_id": 13,
+      "class_name": "fried_rice",
+      "is_group": false,
+      "fdc_id": 167668,
+      "usda_description": "Restaurant, Chinese, fried rice, without meat",
+      "kcal_per_100g": 174.0,
+      "standard_serving_g": 137.0,
+      "preparation_notes": "Stir-fried cooked white rice with oil, soy sauce, egg, and aromatics without extra meat (1 cup).",
+      "density_g_per_cm3": 0.7,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('Rice, boiled with fat' = 0.70 g/mL, KEN).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 102.8,
+          "kcal": 178.9
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 137.0,
+          "kcal": 238.4
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 205.5,
+          "kcal": 357.6
+        }
+      }
+    },
+    "green_beans": {
+      "yolo_id": 14,
+      "class_name": "green_beans",
+      "is_group": false,
+      "fdc_id": 169141,
+      "usda_description": "Beans, snap, green, cooked, boiled, drained, without salt",
+      "kcal_per_100g": 35.0,
+      "standard_serving_g": 125.0,
+      "preparation_notes": "Boiled or steamed whole/cut green snap beans, drained, without butter or bacon (1 cup).",
+      "density_g_per_cm3": 0.53,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('French green beans' = 0.53 g/mL, KEN; matches USDA 125 g/cup = 0.528 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 93.8,
+          "kcal": 32.8
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 125.0,
+          "kcal": 43.8
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 187.5,
+          "kcal": 65.6
+        }
+      }
+    },
+    "hash_brown": {
+      "yolo_id": 15,
+      "class_name": "hash_brown",
+      "is_group": false,
+      "fdc_id": 169848,
+      "usda_description": "Restaurant, family style, hash browns",
+      "kcal_per_100g": 197.0,
+      "standard_serving_g": 124.0,
+      "preparation_notes": "Pan-fried/griddled shredded potato hash browns or fried potato patty in oil (1 restaurant serving).",
+      "density_g_per_cm3": 0.5,
+      "density_basis": "direct_reference",
+      "density_source": "Midpoint of USDA FDC 169848 loose shredded (94 g/cup = 0.40 g/cm3) and pan-fried patty (~0.63 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 93.0,
+          "kcal": 183.2
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 124.0,
+          "kcal": 244.3
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 186.0,
+          "kcal": 366.4
+        }
+      }
+    },
+    "mashed_potatoes": {
+      "yolo_id": 16,
+      "class_name": "mashed_potatoes",
+      "is_group": false,
+      "fdc_id": 168555,
+      "usda_description": "Potatoes, mashed, home-prepared, whole milk and butter added",
+      "kcal_per_100g": 113.0,
+      "standard_serving_g": 210.0,
+      "preparation_notes": "Home-style boiled potatoes mashed with whole milk and butter, without extra gravy (1 cup).",
+      "density_g_per_cm3": 0.89,
+      "density_basis": "direct_reference",
+      "density_source": "USDA FDC 168555 volume-to-weight (1 cup = 210 g / 236.59 cm3 = 0.888 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 157.5,
+          "kcal": 178.0
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 210.0,
+          "kcal": 237.3
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 315.0,
+          "kcal": 355.9
+        }
+      }
+    },
+    "pancake": {
+      "yolo_id": 17,
+      "class_name": "pancake",
+      "is_group": false,
+      "fdc_id": 175009,
+      "usda_description": "Pancakes, plain, prepared from recipe",
+      "kcal_per_100g": 227.0,
+      "standard_serving_g": 154.0,
+      "preparation_notes": "Plain griddled buttermilk/egg batter pancakes, excluding syrup and butter (2 x 6\" pancakes at 77 g).",
+      "density_g_per_cm3": 0.48,
+      "density_basis": "direct_reference",
+      "density_source": "Aerated griddled cake estimate (77 g / ~160 cm3 per 6\" pancake).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 115.5,
+          "kcal": 262.2
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 154.0,
+          "kcal": 349.6
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 231.0,
+          "kcal": 524.4
+        }
+      }
+    },
+    "pasta": {
+      "yolo_id": 18,
+      "class_name": "pasta",
+      "is_group": false,
+      "fdc_id": 169737,
+      "usda_description": "Pasta, cooked, enriched, without added salt",
+      "kcal_per_100g": 158.0,
+      "standard_serving_g": 120.0,
+      "preparation_notes": "Plain cooked pasta, no sauce. Pasta with cheese sauce (e.g. mac and cheese) is in a similar range per 100 g.",
+      "density_g_per_cm3": 0.59,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('Pasta/ noodles, boiled' = 0.59 g/mL, KEN).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 90.0,
+          "kcal": 142.2
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 120.0,
+          "kcal": 189.6
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 180.0,
+          "kcal": 284.4
+        }
+      }
+    },
+    "pizza": {
+      "yolo_id": 19,
+      "class_name": "pizza",
+      "is_group": false,
+      "fdc_id": 173292,
+      "usda_description": "Fast Food, Pizza Chain, 14\" pizza, cheese topping, regular crust",
+      "kcal_per_100g": 266.0,
+      "standard_serving_g": 107.0,
+      "preparation_notes": "Baked regular-crust cheese pizza with tomato sauce and mozzarella (1 slice, 1/8 of 14\" pie).",
+      "density_g_per_cm3": 0.6,
+      "density_basis": "direct_reference",
+      "density_source": "Composite baked crust + cheese/sauce slice estimate (107 g / ~178 cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 80.2,
+          "kcal": 213.3
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 107.0,
+          "kcal": 284.6
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 160.5,
+          "kcal": 426.9
+        }
+      }
+    },
+    "red_meat": {
+      "yolo_id": 20,
+      "class_name": "red_meat",
+      "is_group": true,
+      "fdc_id": null,
+      "usda_description": "Group of: meat_loaf, pork_chop, steak",
+      "kcal_per_100g": 218.7,
+      "standard_serving_g": 130.7,
+      "preparation_notes": "Merged group of meat_loaf, pork_chop, steak. Default nutrition and density values are the arithmetic mean of its variants (1 decimal); select a specific variant in the UI for exact cut values.",
+      "density_g_per_cm3": 1.0,
+      "density_basis": "derived_mean_of_variants",
+      "density_source": "Derived arithmetic mean of variants: meat_loaf (0.98 g/cm3), pork_chop (1.03 g/cm3), steak (1.05 g/cm3).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 98.0,
+          "kcal": 214.3
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 130.7,
+          "kcal": 285.8
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 196.0,
+          "kcal": 428.7
+        }
+      },
+      "variants": {
+        "meat_loaf": {
+          "fdc_id": 174035,
+          "usda_description": "Beef, ground, 85% lean meat / 15% fat, loaf, cooked, baked",
+          "kcal_per_100g": 240.0,
+          "standard_serving_g": 85.0,
+          "density_g_per_cm3": 0.98,
+          "density_source": "Solid baked ground beef loaf estimate (~0.98 g/cm3; slightly below intact steak 1.05).",
+          "preparation_notes": "Baked 85% lean ground beef loaf, sliced, without extra brown gravy (USDA household portion: 3 oz = 85 g, a small slice; larger slices are covered by the Large preset or manual gram input).",
+          "portion_presets": {
+            "Small": {
+              "multiplier": 0.75,
+              "grams": 63.8,
+              "kcal": 153.1
+            },
+            "Standard": {
+              "multiplier": 1.0,
+              "grams": 85.0,
+              "kcal": 204.0
+            },
+            "Large": {
+              "multiplier": 1.5,
+              "grams": 127.5,
+              "kcal": 306.0
+            }
+          }
+        },
+        "pork_chop": {
+          "fdc_id": 167827,
+          "usda_description": "Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, cooked, broiled",
+          "kcal_per_100g": 209.0,
+          "standard_serving_g": 157.0,
+          "density_g_per_cm3": 1.03,
+          "density_source": "Solid cooked pork loin muscle + fat tissue estimate (~1.03 g/cm3; FAO raw pork medium = 0.93 g/mL).",
+          "preparation_notes": "Broiled or grilled center-loin pork chop, unbreaded, lean and fat included (1 chop edible portion).",
+          "portion_presets": {
+            "Small": {
+              "multiplier": 0.75,
+              "grams": 117.8,
+              "kcal": 246.2
+            },
+            "Standard": {
+              "multiplier": 1.0,
+              "grams": 157.0,
+              "kcal": 328.1
+            },
+            "Large": {
+              "multiplier": 1.5,
+              "grams": 235.5,
+              "kcal": 492.2
+            }
+          }
+        },
+        "steak": {
+          "fdc_id": 168631,
+          "usda_description": "Beef, loin, top loin steak, boneless, lip off, separable lean and fat, trimmed to 0\" fat, select, cooked, grilled",
+          "kcal_per_100g": 207.0,
+          "standard_serving_g": 150.0,
+          "density_g_per_cm3": 1.05,
+          "density_source": "Solid cooked beef muscle tissue density (~1.05 g/cm3; FAO raw lean beef = 0.96 g/mL).",
+          "preparation_notes": "Grilled boneless beef top loin steak, trimmed, without compound butter or cream sauce (1 steak).",
+          "portion_presets": {
+            "Small": {
+              "multiplier": 0.75,
+              "grams": 112.5,
+              "kcal": 232.9
+            },
+            "Standard": {
+              "multiplier": 1.0,
+              "grams": 150.0,
+              "kcal": 310.5
+            },
+            "Large": {
+              "multiplier": 1.5,
+              "grams": 225.0,
+              "kcal": 465.8
+            }
+          }
+        }
+      }
+    },
+    "shrimp": {
+      "yolo_id": 21,
+      "class_name": "shrimp",
+      "is_group": false,
+      "fdc_id": 171971,
+      "usda_description": "Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)",
+      "kcal_per_100g": 119.0,
+      "standard_serving_g": 85.0,
+      "preparation_notes": "Boiled, steamed, or lightly sauteed peeled shrimp without breading or batter (3 oz cooked).",
+      "density_g_per_cm3": 0.77,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('Prawns, whole, boiled, without shell' = 0.77 g/mL, RC).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 63.8,
+          "kcal": 75.9
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 85.0,
+          "kcal": 101.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 127.5,
+          "kcal": 151.7
+        }
+      }
+    },
+    "waffle": {
+      "yolo_id": 22,
+      "class_name": "waffle",
+      "is_group": false,
+      "fdc_id": 175039,
+      "usda_description": "Waffles, plain, prepared from recipe",
+      "kcal_per_100g": 291.0,
+      "standard_serving_g": 75.0,
+      "preparation_notes": "Plain batter waffle baked in waffle iron, excluding syrup, whipped cream, and butter (1 round 7\" waffle).",
+      "density_g_per_cm3": 0.35,
+      "density_basis": "direct_reference",
+      "density_source": "Aerated gridded batter envelope estimate (75 g / ~215 cm3 including waffle pockets).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 56.2,
+          "kcal": 163.5
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 75.0,
+          "kcal": 218.2
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 112.5,
+          "kcal": 327.4
+        }
+      }
+    },
+    "white_rice": {
+      "yolo_id": 23,
+      "class_name": "white_rice",
+      "is_group": false,
+      "fdc_id": 168878,
+      "usda_description": "Rice, white, long-grain, regular, enriched, cooked",
+      "kcal_per_100g": 130.0,
+      "standard_serving_g": 158.0,
+      "preparation_notes": "Steamed or boiled plain long-grain white rice, without added oil or butter (1 cup cooked).",
+      "density_g_per_cm3": 0.85,
+      "density_basis": "direct_reference",
+      "density_source": "Project benchmark for plated cooked white rice (FAO/INFOODS v2.0 loose 'Rice, white, boiled' = 0.73 g/mL, RC).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 118.5,
+          "kcal": 154.1
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 158.0,
+          "kcal": 205.4
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 237.0,
+          "kcal": 308.1
+        }
+      }
+    },
+    "yeast_bread": {
+      "yolo_id": 24,
+      "class_name": "yeast_bread",
+      "is_group": false,
+      "fdc_id": 174924,
+      "usda_description": "Bread, white, commercially prepared (includes soft bread crumbs)",
+      "kcal_per_100g": 266.0,
+      "standard_serving_g": 29.0,
+      "preparation_notes": "Commercially prepared sliced white yeast bread, plain without butter or spreads (1 regular slice).",
+      "density_g_per_cm3": 0.29,
+      "density_basis": "direct_reference",
+      "density_source": "FAO/INFOODS v2.0 ('Bread, white, sliced, prepacked' = 0.29 g/mL, FNDDS 4.1).",
+      "portion_presets": {
+        "Small": {
+          "multiplier": 0.75,
+          "grams": 21.8,
+          "kcal": 58.0
+        },
+        "Standard": {
+          "multiplier": 1.0,
+          "grams": 29.0,
+          "kcal": 77.1
+        },
+        "Large": {
+          "multiplier": 1.5,
+          "grams": 43.5,
+          "kcal": 115.7
+        }
+      }
+    }
+  }
+}

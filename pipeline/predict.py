@@ -1,0 +1,298 @@
+"""Step 5 inference: predict_meal(image_path) -> JSON-ready dict.
+
+Pipeline per photo:
+    YOLO11n boxes + labels -> MobileSAM masks (boxes +5%) -> Depth Anything V2 Metric (full photo)
+    -> grams per food, one of two ways (mass.method in pipeline_config.yaml):
+         area   (default): camera distance from Depth Anything's plate distance / its known error ratio
+                           -> cm per pixel -> mask area in cm2 x grams-per-cm2 of that food
+         volume (old)    : plate level, heights, volume (only mask pixels) x density
+    -> size check -> kcal, portion from the nutrition table -> fallback to the standard serving if implausible.
+
+CLI:
+    python pipeline/predict.py --image path/to/photo.jpg [--conf 0.25] [--no-sam] [--config pipeline/pipeline_config_28.yaml]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import yaml
+
+try:  # works both as `python pipeline/predict.py` and as `from pipeline.predict import ...`
+    from area_mass import AreaModel, cm_per_px
+    from nutrition import NutritionTable
+    from segmenter import box_masks, expand_boxes
+    from volume_estimator import estimate_item, focal_px, plate_level
+except ImportError:  # pragma: no cover
+    from .area_mass import AreaModel, cm_per_px
+    from .nutrition import NutritionTable
+    from .segmenter import box_masks, expand_boxes
+    from .volume_estimator import estimate_item, focal_px, plate_level
+
+PIPELINE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = PIPELINE_DIR.parent
+DEFAULT_CONFIG = PIPELINE_DIR / "pipeline_config.yaml"
+
+
+def yolo_kwargs(det_cfg: dict[str, Any], conf: float) -> dict[str, Any]:
+    """Arguments for YOLO.predict from the `detection` config. agnostic_nms (default off) keeps only the
+    most confident box when boxes of DIFFERENT classes overlap more than nms_iou (one food, two names)."""
+    return {"conf": float(conf), "iou": float(det_cfg["nms_iou"]), "imgsz": int(det_cfg["imgsz"]),
+            "agnostic_nms": bool(det_cfg.get("agnostic_nms") or False), "verbose": False}
+
+
+def _variant_fields(table: NutritionTable, name: str, mass_g: float) -> dict[str, Any]:
+    """{'variants': [...]} for merged groups (chicken, red_meat) so the UI can offer the exact cut; {} otherwise."""
+    v = table.variant_kcals(name, mass_g)
+    return {"variants": v} if v else {}
+
+
+def _repo_path(p: str) -> Path:
+    path = Path(p)
+    return path if path.is_absolute() else REPO_ROOT / path
+
+
+class MealPredictor:
+    """Loads the three models once; call predict(image_path) as often as you like."""
+
+    def __init__(self, config_path: str | Path = DEFAULT_CONFIG, use_sam: bool | None = None):
+        with Path(config_path).open("r", encoding="utf-8") as f:
+            self.cfg = yaml.safe_load(f)
+        m = self.cfg["models"]
+        self.use_sam = m["use_sam"] if use_sam is None else use_sam
+
+        from ultralytics import YOLO
+
+        from depth_estimator import DepthEstimator  # noqa: WPS433 (lazy: heavy imports)
+
+        self.yolo = YOLO(str(_repo_path(m["yolo_weights"])))
+        self.depth = DepthEstimator(m["depth_model"])
+        self.segmenter = None
+        if self.use_sam:
+            from segmenter import Segmenter
+
+            self.segmenter = Segmenter(str(_repo_path(m["sam_weights"])))
+        cal = self.cfg["data"].get("density_calibration")
+        self.table = NutritionTable(
+            _repo_path(self.cfg["data"]["nutrition_table"]), _repo_path(cal) if cal else None
+        )
+
+        mass = self.cfg.get("mass", {"method": "volume"})
+        self.method = mass["method"]
+        self.area_model = None
+        if mass.get("area_calibration") and _repo_path(mass["area_calibration"]).exists():
+            self.area_model = AreaModel(_repo_path(mass["area_calibration"]), self.table.rows)
+
+        conf = self.cfg["detection"]["conf_threshold"]
+        if conf is None:
+            meta = json.loads(_repo_path(m["model_meta"]).read_text(encoding="utf-8"))
+            conf = meta["recommended_conf_threshold"]
+        self.default_conf = float(conf)
+
+    def predict(
+        self, image_path: str | Path, conf_threshold: float | None = None, method: str | None = None
+    ) -> dict[str, Any]:
+        import cv2
+
+        t0 = time.perf_counter()
+        image_bgr = cv2.imread(str(image_path))  # applies the EXIF rotation tag, like Ultralytics does
+        if image_bgr is None:
+            raise FileNotFoundError(f"Could not read image: {image_path}")
+        h, w = image_bgr.shape[:2]
+        conf = self.default_conf if conf_threshold is None else float(conf_threshold)
+        method = method or self.method
+        if method == "area" and self.area_model is None:
+            raise FileNotFoundError("mass.method is 'area' but mass.area_calibration is missing; run pipeline/fit_area.py")
+        det_cfg, vol_cfg = self.cfg["detection"], self.cfg["volume"]
+        timings: dict[str, float] = {}
+
+        # 1. What and where: YOLO
+        t = time.perf_counter()
+        det = self.yolo.predict(image_bgr, **yolo_kwargs(det_cfg, conf))[0]
+        boxes = det.boxes.xyxy.cpu().numpy() if det.boxes is not None else np.zeros((0, 4))
+        classes = det.boxes.cls.cpu().numpy().astype(int) if det.boxes is not None else np.zeros(0, int)
+        scores = det.boxes.conf.cpu().numpy() if det.boxes is not None else np.zeros(0)
+        timings["yolo_ms"] = (time.perf_counter() - t) * 1000
+
+        if len(boxes) == 0:
+            timings["total_ms"] = (time.perf_counter() - t0) * 1000
+            return {"items": [], "total_calories": 0.0, "image_size": [w, h], "timings_ms": _round(timings)}
+
+        # 2. Exact outlines: MobileSAM on boxes enlarged by 5%
+        t = time.perf_counter()
+        masks = None
+        if self.segmenter is not None:
+            try:
+                masks = self.segmenter(image_bgr, expand_boxes(boxes, float(vol_cfg["box_expand"]), w, h))
+            except Exception as exc:  # keep the pipeline alive; fall back to boxes
+                print(f"[predict] MobileSAM failed, using boxes: {exc}")
+        if masks is None or len(masks) != len(boxes):
+            masks = box_masks(boxes, w, h)
+        masks = _deduplicate(masks, scores)
+        timings["sam_ms"] = (time.perf_counter() - t) * 1000
+
+        # 3. How far away is every pixel: metric depth on the full photo
+        t = time.perf_counter()
+        depth_cm = self.depth(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB))
+        timings["depth_ms"] = (time.perf_counter() - t) * 1000
+
+        # 4. Grams -> kcal for each food
+        t = time.perf_counter()
+        cam = self.cfg["camera"]
+        f_px = focal_px(w, float(cam["fov_deg"]))
+        if method == "area":
+            return self._area_items(boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0)
+        depth_scale = 1.0
+        if cam.get("scale_anchor", "none") == "plate":
+            # One scale for the whole photo: median plate level of all foods -> assumed_plate_cm.
+            ring = int(vol_cfg["ring_px"])
+            ref = float(np.median([plate_level(depth_cm, boxes[i], masks, ring) for i in range(len(boxes))]))
+            if ref > 0:
+                depth_scale = float(cam["assumed_plate_cm"]) / ref
+                depth_cm = depth_cm * depth_scale
+        ratio_ok = tuple(vol_cfg["mass_ok_ratio"])
+        items = []
+        for i in range(len(boxes)):
+            name = self.table.by_id[int(classes[i])]
+            geo = estimate_item(depth_cm, masks[i], boxes[i], masks, f_px, vol_cfg)
+            if geo["volume_source"] == "depth":
+                food = self.table.from_volume(name, geo["volume_cm3"])
+                if not self.table.mass_is_plausible(name, food["estimated_mass_g"], ratio_ok):
+                    geo["volume_source"] = "fallback"
+                    geo["fallback_reason"] = (
+                        f"mass {food['estimated_mass_g']} g outside {ratio_ok[0]}-{ratio_ok[1]}x serving"
+                    )
+            if geo["volume_source"] == "fallback":
+                food = self.table.standard_serving(name)
+            items.append(
+                {
+                    "class_id": int(classes[i]),
+                    "food_name": name,
+                    "bbox": [round(float(v), 1) for v in boxes[i]],
+                    "confidence": round(float(scores[i]), 3),
+                    "volume_cm3": geo["volume_cm3"],
+                    **food,
+                    "volume_source": geo["volume_source"],
+                    "fallback_reason": geo["fallback_reason"],
+                    "mask_area_px": geo["mask_area_px"],
+                    "real_width_cm": geo["real_width_cm"],
+                    "plate_cm": geo["plate_cm"],
+                    **_variant_fields(self.table, name, food["estimated_mass_g"]),
+                }
+            )
+        timings["volume_ms"] = (time.perf_counter() - t) * 1000
+        timings["total_ms"] = (time.perf_counter() - t0) * 1000
+
+        return {
+            "items": items,
+            "total_calories": round(sum(it["kcal"] for it in items), 1),
+            "image_size": [w, h],
+            "focal_px": round(f_px, 1),
+            "depth_scale": round(depth_scale, 3),
+            "mass_method": "volume",
+            "timings_ms": _round(timings),
+        }
+
+    def _area_items(self, boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0) -> dict[str, Any]:
+        """grams = mask area (cm2) x grams-per-cm2; cm per pixel from the corrected camera distance."""
+        cam, vol_cfg, am = self.cfg["camera"], self.cfg["volume"], self.area_model
+        assert am is not None
+        if cam.get("distance_source", "depth_anything") == "fixed":
+            distance = float(cam["camera_distance_cm"])
+        else:
+            ring = int(vol_cfg["ring_px"])
+            da_plate = float(np.median([plate_level(depth_cm, boxes[i], masks, ring) for i in range(len(boxes))]))
+            distance = am.true_distance_cm(da_plate)
+        cmpx = cm_per_px(distance, f_px)
+        ratio_ok = tuple(vol_cfg["mass_ok_ratio"])
+        items = []
+        for i in range(len(boxes)):
+            name = self.table.by_id[int(classes[i])]
+            px = int(masks[i].sum())
+            area = px * cmpx**2
+            source, reason = "area", None
+            food = self.table.from_mass(name, am.grams(name, area))
+            if px < int(vol_cfg["min_kept_px"]) or not distance > 0:
+                source, reason = "fallback", f"mask too small ({px} px) or no camera distance"
+            elif not self.table.mass_is_plausible(name, food["estimated_mass_g"], ratio_ok):
+                source, reason = "fallback", f"mass {food['estimated_mass_g']} g outside {ratio_ok[0]}-{ratio_ok[1]}x serving"
+            if source == "fallback":
+                food = self.table.standard_serving(name)
+            items.append(
+                {
+                    "class_id": int(classes[i]),
+                    "food_name": name,
+                    "bbox": [round(float(v), 1) for v in boxes[i]],
+                    "confidence": round(float(scores[i]), 3),
+                    "area_cm2": round(area, 1),
+                    "g_per_cm2": round(am.g_per_cm2(name), 3),
+                    "g_per_cm2_source": am.source(name),
+                    **food,
+                    "volume_source": source,
+                    "fallback_reason": reason,
+                    "mask_area_px": px,
+                    **_variant_fields(self.table, name, food["estimated_mass_g"]),
+                }
+            )
+        timings["volume_ms"] = (time.perf_counter() - t) * 1000
+        timings["total_ms"] = (time.perf_counter() - t0) * 1000
+        return {
+            "items": items,
+            "total_calories": round(sum(it["kcal"] for it in items), 1),
+            "image_size": [w, h],
+            "focal_px": round(f_px, 1),
+            "camera_distance_cm": round(distance, 1),
+            "cm_per_px": round(cmpx, 4),
+            "mass_method": "area",
+            "timings_ms": _round(timings),
+        }
+
+
+def _deduplicate(masks: list[np.ndarray], scores: np.ndarray) -> list[np.ndarray]:
+    """Give each pixel to at most one food (the more confident one), so overlaps aren't counted twice."""
+    claimed = np.zeros_like(masks[0], dtype=bool)
+    out: list[np.ndarray | None] = [None] * len(masks)
+    for i in np.argsort(-scores):
+        own = masks[i] & ~claimed
+        claimed |= own
+        out[i] = own
+    return out  # type: ignore[return-value]
+
+
+def _round(d: dict[str, float]) -> dict[str, float]:
+    return {k: round(v, 1) for k, v in d.items()}
+
+
+_PREDICTOR: MealPredictor | None = None
+
+
+def predict_meal(image_path: str | Path, conf_threshold: float | None = None) -> dict[str, Any]:
+    """The handover function for ICT: loads models on first call, then reuses them."""
+    global _PREDICTOR
+    if _PREDICTOR is None:
+        _PREDICTOR = MealPredictor()
+    return _PREDICTOR.predict(image_path, conf_threshold)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Estimate calories for every food in one photo.")
+    ap.add_argument("--image", required=True)
+    ap.add_argument("--config", default=None, help="pipeline config (default pipeline_config.yaml = 25 classes; pipeline_config_28.yaml = old)")
+    ap.add_argument("--conf", type=float, default=None)
+    ap.add_argument("--no-sam", action="store_true", help="use whole boxes instead of MobileSAM masks")
+    ap.add_argument("--anchor", choices=["plate", "none"], default=None, help="override camera.scale_anchor")
+    ap.add_argument("--method", choices=["area", "volume"], default=None, help="override mass.method")
+    args = ap.parse_args()
+    predictor = MealPredictor(args.config or DEFAULT_CONFIG, use_sam=False if args.no_sam else None)
+    if args.anchor:
+        predictor.cfg["camera"]["scale_anchor"] = args.anchor
+    print(json.dumps(predictor.predict(args.image, args.conf, args.method), indent=2))
+
+
+if __name__ == "__main__":
+    main()
