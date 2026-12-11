@@ -1,0 +1,40 @@
+{
+  "device": "cpu",
+  "cpu": "AMD Ryzen 7 8745H with Radeon 780M Graphics",
+  "torch_threads": 8,
+  "n_images": 20,
+  "warmup": 2,
+  "config": "pipeline/pipeline_config.yaml",
+  "stats_ms": {
+    "yolo_ms": {
+      "n": 20,
+      "mean": 20.770000000000003,
+      "median": 20.85,
+      "p95": 25.700000000000003
+    },
+    "sam_ms": {
+      "n": 19,
+      "mean": 692.8631578947368,
+      "median": 688.7,
+      "p95": 738.3999999999997
+    },
+    "depth_ms": {
+      "n": 19,
+      "mean": 399.9684210526316,
+      "median": 396.4,
+      "p95": 423.18999999999994
+    },
+    "volume_ms": {
+      "n": 19,
+      "mean": 0.6789473684210525,
+      "median": 0.5,
+      "p95": 1.2699999999999985
+    },
+    "total_ms": {
+      "n": 20,
+      "mean": 1065.6899999999998,
+      "median": 1114.0,
+      "p95": 1176.4
+    }
+  }
+}
