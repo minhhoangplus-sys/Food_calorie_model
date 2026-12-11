@@ -23,3 +23,8 @@ data/nutrition5k/finetune*
 
 # AI agent context file (local only)
 AGENTS.md
+
+# Nutrition5k 25-class copies (rebuilt by pipeline/build_dataset_25.py; images are hard links)
+data/nutrition5k/yolo25*/
+data/nutrition5k/yolo/train_clean/
+logs_phase1/
