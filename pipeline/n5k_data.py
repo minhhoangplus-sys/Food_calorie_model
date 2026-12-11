@@ -41,6 +41,20 @@ INGR_TO_CLASS: dict[str, str] = {
     "roasted potatoes": "baked_potato", "potatoes": "baked_potato",
 }
 
+try:  # works both as `python pipeline/x.py` (pipeline/ on sys.path) and as a package import
+    from remap_25 import load_mapping, remap_ingredient_map
+except ImportError:  # pragma: no cover
+    from .remap_25 import load_mapping, remap_ingredient_map
+
+# Same map for the 25-class model (chicken_breast+chicken_thigh -> chicken; meat_loaf+pork_chop+steak -> red_meat).
+INGR_TO_CLASS_25: dict[str, str] = remap_ingredient_map(INGR_TO_CLASS, load_mapping())
+
+
+def ingredient_map_for(class_names) -> dict[str, str]:
+    """25-class ingredient map when the model's class list has the merged 'chicken', else the 28-class map."""
+    return INGR_TO_CLASS_25 if "chicken" in set(class_names) else INGR_TO_CLASS
+
+
 @dataclass
 class Dish:
     dish_id: str
@@ -62,17 +76,18 @@ def parse_dish_line(line: str) -> Dish | None:
     return d
 
 
-def class_grams(d: Dish) -> dict[str, float]:
+def class_grams(d: Dish, ingr_map: dict[str, str] | None = None) -> dict[str, float]:
+    ingr_map = INGR_TO_CLASS if ingr_map is None else ingr_map
     out: dict[str, float] = {}
     for name, g, _ in d.ingredients:
-        c = INGR_TO_CLASS.get(name)
+        c = ingr_map.get(name)
         if c:
             out[c] = out.get(c, 0.0) + g
     return out
 
 
-def mapped_fraction(d: Dish) -> float:
-    return sum(class_grams(d).values()) / d.total_mass if d.total_mass > 0 else 0.0
+def mapped_fraction(d: Dish, ingr_map: dict[str, str] | None = None) -> float:
+    return sum(class_grams(d, ingr_map).values()) / d.total_mass if d.total_mass > 0 else 0.0
 
 
 def load_depth_cm(path: str | Path) -> np.ndarray:

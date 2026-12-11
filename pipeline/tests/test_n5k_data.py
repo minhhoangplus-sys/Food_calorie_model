@@ -46,3 +46,18 @@ class TestDepth(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+class TestIngredientMap25(unittest.TestCase):
+    def test_merge_map(self):
+        from n5k_data import INGR_TO_CLASS, INGR_TO_CLASS_25, class_grams, ingredient_map_for
+
+        self.assertEqual(INGR_TO_CLASS["steak"], "steak")  # 28c map untouched
+        self.assertEqual(INGR_TO_CLASS_25["steak"], "red_meat")
+        self.assertEqual(INGR_TO_CLASS_25["chicken thighs"], "chicken")
+        self.assertEqual(set(INGR_TO_CLASS_25), set(INGR_TO_CLASS))
+        self.assertIs(ingredient_map_for(["avocado", "chicken", "red_meat"]), INGR_TO_CLASS_25)
+        self.assertIs(ingredient_map_for(["avocado", "chicken_breast", "steak"]), INGR_TO_CLASS)
+        d = parse_dish_line("dish_3,500,400,0,0,0,i1,chicken breast,100,1,0,0,0,i2,chicken thighs,50,1,0,0,0,i3,beef,200,1,0,0,0")
+        self.assertEqual(class_grams(d), {"chicken_breast": 100.0, "chicken_thigh": 50.0, "steak": 200.0})
+        self.assertEqual(class_grams(d, INGR_TO_CLASS_25), {"chicken": 150.0, "red_meat": 200.0})
+        self.assertAlmostEqual(mapped_fraction(d, INGR_TO_CLASS_25), 350 / 400)
