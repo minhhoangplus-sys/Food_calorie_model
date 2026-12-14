@@ -42,6 +42,7 @@ Details: `reports/n5k_clean_labels_compare.md`. Context: the Nutrition5k paper's
 | Path | What |
 |---|---|
 | `Data_Preprocessing/` | Step 1–2 notebook: VFN audit, duplicate check, YOLO conversion |
+| `EDA/` | 5-direction VFN Exploratory Data Analysis (`vfn_eda.ipynb`, `data/`, `figures/`, `scripts/`, 25-class merge summary) |
 | `Modeling/` | Step 4: `train_yolo.py`, `benchmark_val.py`, `config.yaml` (training settings) |
 | `pipeline/predict.py` | **The app**: `predict_meal(image_path)` → JSON |
 | `pipeline/segmenter.py`, `depth_estimator.py`, `area_mass.py`, `nutrition.py` | ② outline, ③ distance and grams, ④ kcal |
@@ -54,7 +55,8 @@ Details: `reports/n5k_clean_labels_compare.md`. Context: the Nutrition5k paper's
 | `data/` | nutrition tables, learned grams-per-cm² (`area_calibration*.json`), `nutrition5k/` labels + README |
 | `models/` | small metadata only; model weights (`*.pt`) are **not in git** (see Setup) |
 | `reports/` | current results (13 files) |
-| `docs/guides/` | visual guides for teammates (open the `.html` files in a browser) |
+| `notebooks/` | ready-to-run Google Colab demo notebook (`colab_yolo_calorie_demo.ipynb`) |
+| `docs/guides/` | visual guides for teammates (open the `.html` files in a browser, incl. `lo_trinh_sau_yolo_giai_thich.html`) |
 
 ## Setup
 
@@ -69,7 +71,7 @@ Not in git (too big), put them next to the repo / in `models/`:
 |---|---|
 | `../yolo_dataset/` (VFN, YOLO format) | built from the raw VFN download by the `Data_Preprocessing` notebook; `../yolo_dataset_25/` by `pipeline/build_dataset_25.py` |
 | `models/best_v1_25class.pt` | GitHub Release `v1.0` of this repo |
-| `models/best_n5k_25_clean.pt` | not released yet (ask the DS team) |
+| `models/best_n5k_25_clean.pt` | GitHub Release `v1.1` of this repo |
 | `models/mobile_sam.pt` | Ultralytics assets (MobileSAM) |
 | Depth Anything V2 | downloaded automatically from Hugging Face on first run |
 | Nutrition5k photos | `python pipeline/n5k_download.py` then `n5k_build_images.py` (see `data/nutrition5k/README.md`) |

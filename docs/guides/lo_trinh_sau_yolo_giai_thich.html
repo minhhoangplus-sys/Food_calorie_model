@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cẩm nang chi tiết sau YOLO: Nutrition5k, 25 lớp &amp; Lộ trình tới bàn giao</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfcf9; --surface:#ffffff; --surface-2:#f2f6f3; --ink:#15221b; --muted:#52645a; --line:#dce5df;
+  --em:#0f5c43; --em-soft:#e3f3ec; --terra:#d95d24; --terra-soft:#fcebe2;
+  --gold:#9a6700; --gold-soft:#fdf3d7; --bad:#b8322f; --bad-soft:#fbe5e4;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --radius:16px;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1613; --surface:#16201c; --surface-2:#1d2a24; --ink:#ecf3ef; --muted:#9db1a6; --line:#2a3b33;
+  --em:#4cc397; --em-soft:#143629; --terra:#f28855; --terra-soft:#3b2217;
+  --gold:#eab543; --gold-soft:#352910; --bad:#f07d79; --bad-soft:#3b1a19;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1613; --surface:#16201c; --surface-2:#1d2a24; --ink:#ecf3ef; --muted:#9db1a6; --line:#2a3b33;
+    --em:#4cc397; --em-soft:#143629; --terra:#f28855; --terra-soft:#3b2217;
+    --gold:#eab543; --gold-soft:#352910; --bad:#f07d79; --bad-soft:#3b1a19;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.68 "Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif}
+.progress{position:fixed;top:0;left:0;height:3px;width:0%;background:linear-gradient(90deg,var(--em),var(--terra));z-index:50}
+
+header.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1140px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--em);text-decoration:none}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--terra)}
+.nav-pills{display:flex;gap:5px;flex-wrap:wrap}
+.nav-pills a{font-size:13px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:99px;border:1px solid transparent}
+.nav-pills a:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line)}
+.theme-btn{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.theme-btn:hover{border-color:var(--em)}
+
+.page{max-width:1140px;margin:0 auto;padding:28px 20px 92px}
+section{margin-top:54px;scroll-margin-top:76px}
+h1,h2,h3{text-wrap:balance}
+p,li{text-wrap:pretty}
+h1{font-size:clamp(1.75rem,3.2vw,2.6rem);line-height:1.18;margin:10px 0 12px;letter-spacing:-.015em}
+h2{font-size:clamp(1.28rem,2.1vw,1.68rem);margin:0 0 8px;display:flex;align-items:center;gap:10px}
+h2 .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--em);color:#fff;font-size:14px;font-weight:700;flex:0 0 auto}
+h3{font-size:1.08rem;margin:20px 0 8px}
+.lead{font-size:clamp(1rem,1.2vw,1.1rem);color:var(--muted);max-width:820px;margin:0}
+code,pre{font-family:var(--mono)}
+code{font-size:.86em;background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;overflow-x:auto;font-size:13.2px;line-height:1.52;margin:10px 0}
+
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;letter-spacing:.02em;white-space:nowrap}
+.b-em{background:var(--em-soft);color:var(--em)}
+.b-terra{background:var(--terra-soft);color:var(--terra)}
+.b-gold{background:var(--gold-soft);color:var(--gold)}
+.b-bad{background:var(--bad-soft);color:var(--bad)}
+
+.hero{background:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 0) 0 0/22px 22px,var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px;display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:center}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.svg-card{background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.svg-card figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;container-type:inline-size}
+.card h4{margin:0 0 8px;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card p{margin:0 0 8px;color:var(--muted);font-size:14.8px}
+.card p:last-child{margin-bottom:0}
+.callout{border-left:4px solid var(--terra);background:var(--terra-soft);padding:14px 18px;border-radius:0 12px 12px 0;margin:16px 0}
+.callout.em{border-color:var(--em);background:var(--em-soft)}
+.callout.gold{border-color:var(--gold);background:var(--gold-soft)}
+
+/* Funnel */
+.funnel{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center;margin:16px 0}
+.f-step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.f-step .big{font-size:24px;font-weight:800;color:var(--em);font-variant-numeric:tabular-nums}
+.f-step.hi{border-color:var(--terra);background:var(--terra-soft)}
+.f-step.hi .big{color:var(--terra)}
+.f-arr{font-size:22px;font-weight:700;color:var(--muted);text-align:center}
+
+/* Tabs & Filters */
+.tablist,.filter-bar{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tablist button{font:inherit;font-size:14.5px;font-weight:700;padding:10px 16px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--surface-2);color:var(--muted);cursor:pointer}
+.tablist button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 3px 0 var(--em)}
+.tabpanel{background:var(--surface);border:1px solid var(--line);border-radius:0 16px 16px 16px;padding:20px 22px}
+.tabpanel[hidden]{display:none}
+.filter-bar button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.filter-bar button.on{background:var(--em);color:#fff;border-color:var(--em)}
+.bar-row{margin:10px 0}
+.bar-row .lbl{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px}
+.bar-track{height:12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.bar-fill{height:100%;border-radius:99px}
+
+/* Interactive Mini Lab */
+.lab{display:grid;grid-template-columns:1fr 1fr;gap:22px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:14px;align-items:center}
+.food-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.food-btns button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.food-btns button.on{background:var(--em);color:#fff;border-color:var(--em)}
+.slider-row{margin:12px 0}
+.slider-row label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px}
+.slider-row input[type="range"]{width:100%;accent-color:var(--terra)}
+.lab-out{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.metric-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.metric-box .k{font-size:12.5px;color:var(--muted)}
+.metric-box .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.math-box{background:var(--surface);border:1px dashed var(--em);border-radius:14px;padding:14px 18px;margin-top:14px;font-size:14.5px}
+
+/* Phase Cards */
+.phase{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin:16px 0}
+.phase-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.phase-title{font-size:18px;font-weight:700;margin:0}
+.io-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.io-strip div b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--em);margin-bottom:3px}
+.io-strip div span{font-size:13.8px;color:var(--ink)}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:13.8px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+tr.hidden-row{display:none}
+
+details{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;font-size:14.5px}
+.checklist{list-style:none;padding:0;margin:10px 0 0}
+.checklist li{padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.checklist input{margin-top:4px;accent-color:var(--em);width:16px;height:16px;flex:0 0 auto}
+
+:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+@media (max-width:860px){
+  .hero,.lab,.grid-3,.grid-2,.funnel,.io-strip{grid-template-columns:1fr}
+  .f-arr{transform:rotate(90deg)}
+  .nav-pills{display:none}
+}
+@media print{
+  header.topbar,.progress,.theme-btn,.lab input,.food-btns,.filter-bar{display:none}
+  .page{padding:0}
+  .card,.phase,.hero,.table-wrap{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>DS Food Calorie &middot; Cẩm nang sau YOLO</a>
+    <nav class="nav-pills" aria-label="Điều hướng nhanh">
+      <a href="#giai-thich">3 mảnh ghép</a>
+      <a href="#n5k-guide">319 đĩa N5k &amp; Cách tải</a>
+      <a href="#bang-25">Độ phủ 25 lớp</a>
+      <a href="#so-sanh">3D vs 2D</a>
+      <a href="#mini-lab">Tính tay &amp; Lab</a>
+      <a href="#lo-trinh">5 Giai đoạn</a>
+      <a href="#chot">Chốt nhóm</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">Giao diện: Tự động</button>
+  </div>
+</header>
+
+<main class="page" id="top">
+  <!-- HERO -->
+  <section class="hero" aria-label="Giới thiệu">
+    <div>
+      <span class="badge b-em">Viết từ con số 0 cho thành viên mới xong VFN + YOLO (25 lớp)</span>
+      <h1>Tất cả mọi thứ sau YOLO: Tải gì, tính Calo thế nào &amp; 25 món xử lý ra sao</h1>
+      <p class="lead">Các bạn đã train xong <b>Model YOLO v1.0 (25 lớp, mAP@50 = 0.706)</b> trên bộ <b>VFN</b>. Trang này giải thích chi tiết từng bước tiếp theo — kể cả <b>319 đĩa Nutrition5k lấy ở đâu, tải bằng lệnh gì, có đủ 25 món không</b> — để ai đọc xong cũng hiểu trọn vẹn và bắt tay làm được ngay.</p>
+      <div class="hero-meta">
+        <span class="badge b-terra">Không cần biết trước Bước 5</span>
+        <span class="badge b-gold">Có lệnh tải &amp; đường dẫn cụ thể</span>
+        <span class="badge b-em">Bảng chi tiết đủ 25/25 lớp</span>
+      </div>
+    </div>
+
+    <figure class="svg-card">
+      <svg viewBox="0 0 420 235" width="100%" role="img" aria-label="Sơ đồ 4 bước từ ảnh đĩa đồ ăn đến calo">
+        <rect x="8" y="10" width="404" height="215" rx="14" fill="none" stroke="currentColor" stroke-opacity=".18"/>
+        <rect x="20" y="24" width="175" height="84" rx="10" fill="var(--em-soft)" stroke="var(--em)" stroke-width="1.5"/>
+        <text x="32" y="46" font-size="12" font-weight="700" fill="var(--em)">1. YOLO v1.0 (Đã có)</text>
+        <text x="32" y="66" font-size="11.5" fill="currentColor">Khoanh khung + gọi tên món</text>
+        <text x="32" y="84" font-size="11" fill="var(--muted)">25 lớp (5.51 MB)</text>
+
+        <rect x="225" y="24" width="175" height="84" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="237" y="46" font-size="12" font-weight="700" fill="var(--terra)">2. MobileSAM (38.8 MB)</text>
+        <text x="237" y="66" font-size="11.5" fill="currentColor">Tách đúng viền miếng ăn</text>
+        <text x="237" y="84" font-size="11" fill="var(--muted)">Bỏ phần đĩa thừa ở 4 góc</text>
+
+        <path d="M196 66 H223" stroke="var(--muted)" stroke-width="2" marker-end="url(#arr)"/>
+        <path d="M312 109 V126" stroke="var(--muted)" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="225" y="129" width="175" height="82" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="237" y="151" font-size="12" font-weight="700" fill="var(--terra)">3. Depth Anything (~100 MB)</text>
+        <text x="237" y="171" font-size="11.5" fill="currentColor">Đo khoảng cách camera &rarr; đĩa</text>
+        <text x="237" y="189" font-size="11" fill="var(--muted)">Đổi pixel &rarr; cm&sup2; thật</text>
+
+        <path d="M223 170 H196" stroke="var(--muted)" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="20" y="129" width="175" height="82" rx="10" fill="var(--terra-soft)" stroke="var(--terra)" stroke-width="1.5"/>
+        <text x="32" y="151" font-size="12" font-weight="700" fill="var(--terra)">4. Diện tích &times; g/cm&sup2;</text>
+        <text x="32" y="171" font-size="11.5" fill="currentColor">Ra gram &rarr; tra bảng USDA</text>
+        <text x="32" y="189" font-size="11" font-weight="700" fill="currentColor">= 135 g &middot; 295 kcal</text>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="var(--muted)"/>
+          </marker>
+        </defs>
+      </svg>
+      <figcaption>Toàn bộ đường đi của 1 tấm ảnh từ lúc bấm chụp đến khi ra số gram và kcal.</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 1: 3 NEW PIECES -->
+  <section id="giai-thich">
+    <h2><span class="num">1</span>Vì sao chỉ có VFN thì chưa tính được Calo?</h2>
+    <p class="lead">Bộ dữ liệu <b>VFN</b> mà các bạn dùng để train YOLO chỉ có <i>tọa độ khung chữ nhật</i> và <i>tên món</i> — hoàn toàn <b>không có cân nặng thật (gram)</b>. Để đổi 1 tấm ảnh thành gram và calo, hệ thống cần thêm đúng 3 mảnh ghép mới:</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <h4>1. MobileSAM <span class="badge b-em">38.8 MB · tự tải</span></h4>
+        <p><b>Tác dụng:</b> Tách đúng đường viền sát miếng đồ ăn bên trong khung YOLO.</p>
+        <p><b>Tại sao cần:</b> Khung YOLO là hình chữ nhật nên luôn chứa khoảng trống của đĩa ở 4 góc. MobileSAM giúp chỉ đếm đúng pixel của đồ ăn.</p>
+        <p><b>Lấy ở đâu:</b> Tự động tải khi chạy code lần đầu (thông qua thư viện Ultralytics <code>SAM("mobile_sam.pt")</code>), lưu tại <code>models/mobile_sam.pt</code>.</p>
+        <svg viewBox="0 0 260 105" width="100%" role="img" aria-label="So sánh khung chữ nhật YOLO và viền cắt MobileSAM">
+          <circle cx="65" cy="52" r="42" fill="var(--surface-2)" stroke="var(--line)" stroke-width="2"/>
+          <rect x="33" y="22" width="64" height="58" fill="var(--bad-soft)" fill-opacity=".65" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1.8"/>
+          <path d="M44 43 C42 28, 75 24, 85 41 C90 56, 72 74, 52 70 C40 66, 45 53, 44 43 Z" fill="var(--terra)" fill-opacity=".8"/>
+          <text x="65" y="102" font-size="10.2" text-anchor="middle" fill="var(--bad)">YOLO: khung chữ nhật (dư góc)</text>
+
+          <circle cx="195" cy="52" r="42" fill="var(--surface-2)" stroke="var(--line)" stroke-width="2"/>
+          <path d="M174 43 C172 28, 205 24, 215 41 C220 56, 202 74, 182 70 C170 66, 175 53, 174 43 Z" fill="var(--em)" fill-opacity=".85" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="195" y="102" font-size="10.2" text-anchor="middle" fill="var(--em)">MobileSAM: viền sát món ăn</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <h4>2. Depth Anything <span class="badge b-em">~100 MB · tự tải</span></h4>
+        <p><b>Tác dụng:</b> Đo khoảng cách từ camera tới cái đĩa (cm) từ 1 ảnh thường.</p>
+        <p><b>Tại sao cần:</b> Cùng 1 miếng pizza chiếm 200 pixel, nếu cầm điện thoại cách đĩa <b>25 cm</b> thì miếng đó nhỏ, còn cách <b>50 cm</b> thì diện tích thật to gấp <b>4 lần</b>!</p>
+        <p><b>Lấy ở đâu:</b> Tự động tải từ Hugging Face (<code>depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf</code>) khi chạy <code>pipeline/predict.py</code> lần đầu.</p>
+      </div>
+
+      <div class="card">
+        <h4>3. Nutrition5k <span class="badge b-gold">173 MB · tải bằng script</span></h4>
+        <p><b>Tác dụng:</b> Là "cân điện tử" để học hệ số <code>g/cm&sup2;</code> và chấm điểm sai số gram/kcal thật.</p>
+        <p><b>Tại sao chỉ có 319 ảnh?</b> Bộ gốc của Google nặng hàng chục GB, nhưng script của nhóm đã lọc sẵn — chỉ tải đúng những đĩa khớp với các món của mình.</p>
+        <p><b>Lấy ở đâu:</b> Tải công khai miễn phí từ Google Cloud Storage bằng 1 lệnh duy nhất (xem chi tiết ngay mục 2 bên dưới).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: 319 NUTRITION5K EXPLAINED IN FULL DETAIL -->
+  <section id="n5k-guide">
+    <h2><span class="num">2</span>Giải mã "319 đĩa Nutrition5k": Là gì, ở đâu &amp; tải thế nào?</h2>
+    <p class="lead">Nếu bạn chưa từng tải Nutrition5k, đây là toàn bộ câu chuyện từ bộ gốc hàng chục GB của Google xuống còn <b>319 đĩa (173 MB)</b> trên máy:</p>
+
+    <div class="funnel" aria-label="Phễu lọc từ 5006 đĩa xuống 319 đĩa">
+      <div class="f-step">
+        <div class="big">5,006 đĩa</div>
+        <b>Toàn bộ Nutrition5k (Google)</b>
+        <p style="margin:4px 0 0;font-size:13.5px;color:var(--muted)">Gồm hàng trăm nguyên liệu linh tinh (súp, salad, bánh mì kẹp lạ...) và file video nặng hàng chục GB.</p>
+      </div>
+      <div class="f-arr">&rarr;</div>
+      <div class="f-step">
+        <div class="big">3,265 đĩa</div>
+        <b>Nhánh có ảnh chụp thẳng + độ sâu</b>
+        <p style="margin:4px 0 0;font-size:13.5px;color:var(--muted)"><code>2,758 train</code> + <code>507 test</code>. Chỉ giữ những đĩa có đủ ảnh chụp thẳng từ trên xuống (<code>rgb.png</code>) và cảm biến độ sâu (<code>depth_raw.png</code>).</p>
+      </div>
+      <div class="f-arr">&rarr;</div>
+      <div class="f-step hi">
+        <div class="big">319 đĩa</div>
+        <b>Tập chọn lọc (&ge; 90% khớp lớp dự án)</b>
+        <p style="margin:4px 0 0;font-size:13.5px"><code>270 train</code> + <code>49 test</code>. Chỉ giữ các đĩa mà ít nhất 90% khối lượng là món của tụi mình &rarr; gọn chỉ <b>173 MB</b>!</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4>Cách tải về máy (ai cũng tự chạy được, không cần tài khoản)</h4>
+        <p>Dữ liệu nằm công khai trên Google Cloud Storage của Google Research: <code>https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/</code>.</p>
+        <p>Trong repo đã có sẵn script <code>pipeline/n5k_download.py</code>. Bạn chỉ cần mở terminal tại thư mục <code>Food_calorie_model/</code> và chạy đúng 1 lệnh:</p>
+<pre><code>cd Food_calorie_model
+python pipeline/n5k_download.py --min-frac 0.9</code></pre>
+        <p><b>Script này tự động làm gì?</b></p>
+        <ul style="margin:4px 0 0;font-size:14px;padding-left:18px">
+          <li>Tải bảng danh sách chia tập gốc <code>depth_train_ids.txt</code>, <code>depth_test_ids.txt</code> và 2 file CSV thành phần món ăn (<code>dish_metadata_cafe1.csv</code>, <code>cafe2.csv</code>).</li>
+          <li>Lọc các đĩa có <code>mapped_fraction &ge; 0.9</code> (tức &ge; 90% cân nặng trên đĩa thuộc các lớp của mình).</li>
+          <li>Tải đúng 2 ảnh cho mỗi đĩa: <code>rgb.png</code> (ảnh màu 640&times;480) và <code>depth_raw.png</code> (ảnh độ sâu RealSense).</li>
+          <li><b>Lưu ý an toàn:</b> Chạy lại lệnh sẽ tự bỏ qua ảnh đã tải; toàn bộ nằm trong <code>data/nutrition5k/</code> (đã được <code>.gitignore</code> chặn, không đẩy nhầm lên GitHub).</li>
+          <li><i>Mẹo cho GĐ2:</i> Nếu muốn tải thêm đĩa train để học <code>g/cm&sup2;</code> cho các món đang thiếu, chỉ cần chạy lại với <code>--min-frac 0.6</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Cấu trúc thư mục sau khi tải xong (173 MB)</h4>
+<pre><code>Food_calorie_model/data/nutrition5k/
+├── dish_ids/
+│   ├── depth_train_ids.txt   (2,758 ID gốc)
+│   └── depth_test_ids.txt    (507 ID gốc)
+├── metadata/
+│   ├── dish_metadata_cafe1.csv  (cân nặng từng món)
+│   └── dish_metadata_cafe2.csv
+├── selected.csv              (danh sách 319 đĩa đã lọc)
+└── dishes/
+    └── dish_1556572657/      (&times; 319 thư mục)
+        ├── rgb.png           (ảnh màu chụp từ trên xuống)
+        └── depth_raw.png     (cảm biến độ sâu thật)</code></pre>
+        <p><b>Chú ý quan trọng (No Data Leakage):</b> Chỉ được phép học hệ số <code>g/cm&sup2;</code> và fine-tune YOLO trên <b>270 đĩa train</b>. Tuyệt đối không chỉnh tham số dựa trên 49 đĩa test.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: ALL 25 CLASSES COVERAGE MATRIX -->
+  <section id="bang-25">
+    <h2><span class="num">3</span>319 đĩa có phủ đủ 25 lớp món ăn không? (Chi tiết từng món)</h2>
+    <p class="lead"><b>Câu trả lời ngắn gọn: KHÔNG.</b> Bộ 319 đĩa hiện tại chỉ có mặt <b>14 / 25 lớp</b> (trong đó <b>9 lớp</b> đủ tối thiểu 8 đĩa để học <code>g/cm&sup2;</code> ngay). <b>11 lớp còn lại</b> hoặc nằm trong phần N5k chưa tải (do bị lọc ở ngưỡng 90%), hoặc hoàn toàn không có trong Nutrition5k.</p>
+
+    <div class="callout gold">
+      <b>Vậy 9 món KHÔNG có trong Nutrition5k có bị lỗi hay không tính được calo không?</b><br>
+      <b>KHÔNG BỊ LỖI!</b> Hệ thống vẫn tính calo bình thường theo 3 bước:
+      (1) <b>YOLO</b> vẫn nhận diện bình thường vì đã học đủ 25 lớp từ <b>VFN</b>;
+      (2) <b>MobileSAM</b> cắt viền được mọi vật thể dù chưa từng thấy trong N5k;
+      (3) Thay vì dùng hệ số <code>g/cm&sup2;</code> học từ N5k, code hiện tạm tính bằng công thức dự phòng: <code>g/cm&sup2; = mật_độ_USDA &times; độ_dày_mặc_định (0.764 cm)</code>, rồi nhân với diện tích cm&sup2;. <i>Lưu ý quan trọng:</i> dùng chung <code>0.764 cm</code> sẽ đánh giá thấp các món dày/vun đống (như <code>cheese_burger</code> cao 5–6 cm hay <code>mashed_potatoes</code>, <code>french_fries</code>), nên ở GĐ2 cần thay bằng độ dày đặc trưng <code>typical_thickness_cm</code> riêng cho từng món, kết hợp người dùng bấm sửa nhanh <b>S / M / L</b> trên app.
+    </div>
+
+    <div class="filter-bar" id="filterBar" role="group" aria-label="Lọc bảng 25 lớp">
+      <button type="button" class="on" data-f="all">Tất cả (25 lớp)</button>
+      <button type="button" data-f="fitted">Đủ học g/cm&sup2; ngay (9)</button>
+      <button type="button" data-f="expandable">Lấy thêm được khi nới lọc N5k (7)</button>
+      <button type="button" data-f="vfn_only">Không có ở N5k &mdash; dùng mật độ &times; độ dày (9)</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="classTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Tên lớp (25)</th>
+            <th style="text-align:right">Trong 319 đĩa<br>(Train / Test)</th>
+            <th style="text-align:right">Cả N5k Depth<br>Train (nếu nới lọc)</th>
+            <th>Nguồn dạy YOLO</th>
+            <th>Cách tính Gram &amp; Calo hiện tại</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="expandable"><td>0</td><td><code>avocado</code></td><td class="num">6 / 0</td><td class="num">47</td><td>VFN + N5k</td><td><span class="badge b-gold">Độ dày mặc định</span> (thiếu 2 đĩa nữa mới đủ 8; nới lọc lên 47 đĩa)</td></tr>
+          <tr data-cat="fitted"><td>1</td><td><code>bacon</code></td><td class="num">43 / 11</td><td class="num">176</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.194 g/cm&sup2;)</td></tr>
+          <tr data-cat="vfn_only"><td>2</td><td><code>baked_beans</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="fitted"><td>3</td><td><code>baked_potato</code></td><td class="num">27 / 2</td><td class="num">179</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.747 g/cm&sup2;)</td></tr>
+          <tr data-cat="fitted"><td>4</td><td><code>broccoli</code></td><td class="num">50 / 8</td><td class="num">350</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.489 g/cm&sup2;)</td></tr>
+          <tr data-cat="expandable"><td>5</td><td><code>cabbage</code></td><td class="num">0 / 0</td><td class="num">68</td><td>VFN (+ N5k nếu nới)</td><td><span class="badge b-gold">Độ dày mặc định</span> (nới lọc N5k lấy được 68 đĩa)</td></tr>
+          <tr data-cat="fitted"><td>6</td><td><code>carrot</code></td><td class="num">55 / 6</td><td class="num">370</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.497 g/cm&sup2;)</td></tr>
+          <tr data-cat="vfn_only"><td>7</td><td><code>cheese_burger</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="fitted"><td>8</td><td><code>chicken</code></td><td class="num">28 / 10</td><td class="num">407</td><td>VFN + N5k</td><td><span class="badge b-em">Học g/cm&sup2; trực tiếp</span> (gồm thịt ức + đùi gà)</td></tr>
+          <tr data-cat="vfn_only"><td>9</td><td><code>chicken_tender</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="vfn_only"><td>10</td><td><code>chips</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="vfn_only"><td>11</td><td><code>french_fries</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="vfn_only"><td>12</td><td><code>fried_egg</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="expandable"><td>13</td><td><code>fried_rice</code></td><td class="num">1 / 0</td><td class="num">23</td><td>VFN + N5k</td><td><span class="badge b-gold">Độ dày mặc định</span> (nới lọc N5k lấy được 23 đĩa)</td></tr>
+          <tr data-cat="fitted"><td>14</td><td><code>green_beans</code></td><td class="num">13 / 4</td><td class="num">135</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.352 g/cm&sup2;)</td></tr>
+          <tr data-cat="expandable"><td>15</td><td><code>hash_brown</code></td><td class="num">2 / 0</td><td class="num">24</td><td>VFN + N5k</td><td><span class="badge b-gold">Độ dày mặc định</span> (nới lọc N5k lấy được 24 đĩa)</td></tr>
+          <tr data-cat="vfn_only"><td>16</td><td><code>mashed_potatoes</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="vfn_only"><td>17</td><td><code>pancake</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="expandable"><td>18</td><td><code>pasta</code></td><td class="num">0 / 0</td><td class="num">24</td><td>VFN (+ N5k nếu nới)</td><td><span class="badge b-gold">Độ dày mặc định</span> (nới lọc N5k lấy được 24 đĩa)</td></tr>
+          <tr data-cat="fitted"><td>19</td><td><code>pizza</code></td><td class="num">92 / 12</td><td class="num">346</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.462 g/cm&sup2;)</td></tr>
+          <tr data-cat="fitted"><td>20</td><td><code>red_meat</code></td><td class="num">24 / 3</td><td class="num">353</td><td>VFN + N5k</td><td><span class="badge b-em">Học g/cm&sup2; trực tiếp</span> (gồm steak, pork, meat_loaf)</td></tr>
+          <tr data-cat="vfn_only"><td>21</td><td><code>shrimp</code></td><td class="num">0 / 0</td><td class="num">0</td><td>Chỉ VFN</td><td><span class="badge b-terra">Mật độ &times; 0.764 cm</span> + người dùng chỉnh S/M/L</td></tr>
+          <tr data-cat="expandable"><td>22</td><td><code>waffle</code></td><td class="num">1 / 0</td><td class="num">11</td><td>VFN + N5k</td><td><span class="badge b-gold">Độ dày mặc định</span> (nới lọc N5k lấy được 11 đĩa)</td></tr>
+          <tr data-cat="fitted"><td>23</td><td><code>white_rice</code></td><td class="num">34 / 5</td><td class="num">218</td><td>VFN + N5k</td><td><span class="badge b-em">Đã học g/cm&sup2;</span> (0.632 g/cm&sup2;)</td></tr>
+          <tr data-cat="expandable"><td>24</td><td><code>yeast_bread</code></td><td class="num">1 / 1</td><td class="num">2</td><td>VFN + N5k</td><td><span class="badge b-gold">Mật độ &times; 0.764 cm</span> (N5k cũng chỉ có 2 đĩa)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4: 3D VOLUME VS 2D AREA -->
+  <section id="so-sanh">
+    <h2><span class="num">4</span>Vì sao bỏ đo Thể tích 3D, chuyển sang Diện tích 2D?</h2>
+    <p class="lead">Thử nghiệm thực tế trên 49 đĩa <b>Nutrition5k test</b> giải thích rất rõ vì sao ta dùng diện tích 2D thay cho thể tích 3D:</p>
+
+    <div class="tablist" role="tablist" aria-label="So sánh 2 cách tính khối lượng">
+      <button type="button" role="tab" id="tab-2d" aria-selected="true" aria-controls="panel-2d">Cách mới: Diện tích 2D (Đang dùng)</button>
+      <button type="button" role="tab" id="tab-3d" aria-selected="false" aria-controls="panel-3d" tabindex="-1">Cách cũ: Thể tích 3D (Đã bỏ)</button>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-2d" aria-labelledby="tab-2d">
+      <p><b>Công thức:</b> <code>Gram = Diện tích viền (cm&sup2;) &times; g/cm&sup2; của món đó</code>.</p>
+      <div class="bar-row">
+        <div class="lbl"><span>Sai số trung vị (trên 49 đĩa test &mdash; thấp hơn là tốt hơn)</span><span>31% (26% nếu bắt đủ món)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--em)"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="lbl"><span>Sai số calo trung bình (MAE, mức trung bình đĩa thật là 187 kcal)</span><span>101 kcal</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:54%;background:var(--em)"></div></div>
+      </div>
+      <p>Khi YOLO phát hiện đủ món trên đĩa, sai số <b>26%</b> đã ngang ngửa mô hình ảnh RGB trong bài báo gốc của Google Nutrition5k (<b>26.1%</b>)!</p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-3d" aria-labelledby="tab-3d" hidden>
+      <p><b>Công thức cũ:</b> Dùng Depth Anything đo độ cao từng pixel so với mặt đĩa &rarr; cộng thành thể tích cm&sup3; &rarr; nhân mật độ.</p>
+      <div class="bar-row">
+        <div class="lbl"><span>Sai số trung vị trên 49 đĩa test (lệch gấp đôi!)</span><span style="color:var(--bad)">100%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--bad)"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="lbl"><span>Sai số calo trung bình (MAE)</span><span style="color:var(--bad)">159 kcal</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:85%;background:var(--bad)"></div></div>
+      </div>
+      <p><b>Lý do thất bại:</b> Depth Anything chỉ đoán độ sâu tương đối, không đủ chính xác tới từng milimet để đo món ăn cao 0.5–1.5 cm (pizza, bacon). Ngay cả cảm biến độ sâu thật của Intel RealSense cũng lệch ~33–37% trên đồ ăn mỏng và bông cải (do nhiều khe hở không khí).</p>
+    </div>
+  </section>
+
+  <!-- SECTION 5: WORKED EXAMPLE + INTERACTIVE LAB -->
+  <section id="mini-lab">
+    <h2><span class="num">5</span>Tính thử bằng tay 1 lát Pizza &amp; Mô phỏng trực tiếp</h2>
+    <p class="lead">Dưới đây là toàn bộ phép tính từ ảnh 640&times;480 ra số calo — chỉ dùng toán nhân chia lớp 8:</p>
+
+    <div class="math-box">
+      <b>Ví dụ từng bước cho 1 lát Pizza:</b><br>
+      &bull; Bước 1 (MobileSAM): Đếm được lát pizza chiếm <b>24,500 pixel</b>.<br>
+      &bull; Bước 2 (Depth Anything): Đo khoảng cách tới đĩa là <code>82.8 cm</code> &rarr; chia tỉ lệ hiệu chỉnh <code>2.3</code> = <b>36.0 cm thật</b>.<br>
+      &bull; Bước 3 (Đổi pixel sang cm): 1 pixel rộng <code>36.0 / 463 (tiêu cự RealSense 640&times;480; trên ảnh điện thoại phải tính theo bề rộng ảnh W / FoV hoặc đọc từ EXIF, không hard-code 463) = 0.0778 cm</code> &rarr; 1 pixel vuông = <code>0.00605 cm&sup2;</code>.<br>
+      &bull; Bước 4 (Ra diện tích &amp; gram): <code>24,500 &times; 0.00605 = 148.2 cm&sup2;</code> &rarr; nhân <code>0.462 g/cm&sup2;</code> (của pizza) = <b>68.5 g</b>.<br>
+      &bull; Bước 5 (Ra Calo USDA): <code>68.5 g &times; 266 kcal / 100 g</code> = <b>182 kcal</b>.
+    </div>
+
+    <div class="lab">
+      <div>
+        <div style="font-size:14px;font-weight:700">1. Chọn món ăn (theo bảng 25 lớp):</div>
+        <div class="food-btns" id="foodBtns"></div>
+
+        <div class="slider-row">
+          <label for="areaSlider"><span>2. Độ lớn món ăn trong ảnh (% diện tích ảnh)</span><span id="areaPctLbl">10%</span></label>
+          <input id="areaSlider" type="range" min="3" max="28" step="1" value="10">
+        </div>
+
+        <div class="slider-row">
+          <label for="distSlider"><span>3. Khoảng cách cầm điện thoại tới đĩa</span><span id="distLbl">36 cm</span></label>
+          <input id="distSlider" type="range" min="25" max="55" step="1" value="36">
+        </div>
+
+        <div class="lab-out">
+          <div class="metric-box"><div class="k">Diện tích thật</div><div class="v" id="outArea">—</div></div>
+          <div class="metric-box"><div class="k">Khối lượng ước tính</div><div class="v" id="outMass">—</div></div>
+          <div class="metric-box"><div class="k">Năng lượng</div><div class="v" style="color:var(--terra)" id="outKcal">—</div></div>
+          <div class="metric-box"><div class="k">Khẩu phần gợi ý</div><div class="v" id="outPreset">—</div></div>
+        </div>
+      </div>
+
+      <figure class="svg-card" style="margin:0">
+        <svg viewBox="0 0 300 220" width="100%" role="img" aria-label="Minh họa đĩa đồ ăn thay đổi kích thước theo thanh trượt">
+          <rect x="4" y="4" width="292" height="212" rx="14" fill="var(--surface)" stroke="var(--line)"/>
+          <circle cx="150" cy="110" r="82" fill="var(--surface-2)" stroke="var(--line)" stroke-width="3"/>
+          <circle cx="150" cy="110" r="64" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>
+          <circle id="svgFood" cx="150" cy="110" r="34" fill="var(--terra)" fill-opacity=".82" stroke="var(--ink)" stroke-width="1.8"/>
+          <text id="svgFoodTxt" x="150" y="114" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">Pizza</text>
+          <text id="svgDistTxt" x="150" y="206" font-size="11.5" text-anchor="middle" fill="var(--muted)">Camera cách đĩa ~36 cm</text>
+        </svg>
+        <figcaption>Để ý: cùng 10% khung ảnh, nhưng cầm điện thoại càng xa (cm tăng) thì miếng đồ ăn thật càng to &rarr; nhiều gram hơn.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- SECTION 6: 5 PHASES IN FULL DETAIL -->
+  <section id="lo-trinh">
+    <h2><span class="num">6</span>5 Giai đoạn tiếp theo chi tiết từng bước</h2>
+    <p class="lead">Mỗi giai đoạn ghi rõ: <b>Đầu vào &rarr; Việc cần làm &rarr; Đầu ra</b> và cách kiểm tra đạt yêu cầu.</p>
+
+    <!-- Phase 1 -->
+    <div class="phase">
+      <div class="phase-head">
+        <h3 class="phase-title">Giai đoạn 1: Dựng chuỗi tính Calo đầy đủ từ Model v1.0 (25 lớp)</h3>
+        <div><span class="badge b-em">~25–30 phút</span> <span class="badge b-gold">Tải 311 MB (N5k 173 + SAM 39 + Depth 100)</span></div>
+      </div>
+      <div class="io-strip">
+        <div><b>Đầu vào</b><span><code>best_v1_25class.pt</code> + bảng <code>nutrition_density_table.json</code> (25 lớp) + 270 đĩa N5k train.</span></div>
+        <div><b>Việc chính</b><span>Nối bảng dinh dưỡng, khớp tên N5k, tính <code>g/cm&sup2;</code>, fine-tune góc thẳng ~10 phút &amp; đo CPU.</span></div>
+        <div><b>Đầu ra / Đạt</b><span><code>predict_meal()</code> chạy trọn 1 ảnh ra JSON 25 lớp + biết rõ mất bao nhiêu giây trên CPU.</span></div>
+      </div>
+      <ul>
+        <li><b>1.1 Kết nối bảng dinh dưỡng 25 lớp (<code>pipeline/nutrition.py</code>):</b> Đọc bảng <code>nutrition_density_table.json</code> và trả kèm danh sách lựa chọn chi tiết (<code>variants</code> cho <code>chicken</code> và <code>red_meat</code>) để giao diện hiển thị cho người dùng chọn.</li>
+        <li><b>1.2 Ánh xạ tên nguyên liệu Nutrition5k (<code>pipeline/n5k_data.py</code>) &amp; tính <code>area_calibration.json</code>:</b> Đưa tên món trong Nutrition5k (<code>grilled chicken</code>, <code>chicken thighs</code> &rarr; <code>chicken</code>; <code>steak</code>, <code>beef</code>, <code>pork</code> &rarr; <code>red_meat</code>) về đúng 25 lớp, rồi chạy <code>python pipeline/fit_area.py</code> để học hệ số <code>g/cm&sup2;</code> trên 270 đĩa train.</li>
+        <li><b>1.3 Fine-tune nhẹ ~10 phút góc chụp thẳng từ trên xuống (<code>pipeline/finetune_n5k.py</code>):</b> Vì VFN chủ yếu là ảnh chụp nghiêng, YOLO gốc thường bỏ sót món khi chụp thẳng từ trên xuống (từng chỉ bắt được <b>36%</b> món ở góc này; fine-tune chung <code>VFN + N5k train</code> giúp nhảy lên <b>82%</b>). <i>Lưu ý kiểm soát:</i> ghi rõ cách tạo nhãn bounding box cho ảnh N5k và <b>chấm lại trên <code>VFN val</code> đủ cả 25 lớp</b> để chắc chắn 9 lớp VFN-only không bị tụt mAP (catastrophic forgetting).</li>
+        <li><b>1.4 Bật <code>agnostic_nms: true, nms_iou: 0.70</code> trong <code>pipeline/predict.py</code> &amp; bấm giờ CPU:</b> Chặn lỗi 2 box khác lớp đè khít lên cùng 1 món ăn (như <code>chicken</code> đè <code>red_meat</code>) gây nhân đôi calo (vẫn giữ <code>agnostic_nms=False</code> khi chấm mAP chuẩn bằng <code>model.val()</code>), đồng thời đo thời gian chạy thực tế trên CPU thuần để báo nhóm ICT.</li>
+      </ul>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase">
+      <div class="phase-head">
+        <h3 class="phase-title">Giai đoạn 2: Giảm các ca đoán sai quá mức (Outlier) &amp; tối ưu tốc độ CPU</h3>
+        <div><span class="badge b-em">~1–2 giờ</span> <span class="badge b-em">Không bắt buộc tải thêm (trừ khi nới N5k)</span></div>
+      </div>
+      <div class="io-strip">
+        <div><b>Đầu vào</b><span>Tách 270 đĩa N5k train thành <code>n5k_train</code> (~216) + <code>n5k_val</code> (~54) để tinh chỉnh tham số (tuyệt đối không tinh chỉnh thêm dựa trên 49 đĩa test).</span></div>
+        <div><b>Việc chính</b><span>Chặn lỗi fallback nhảy vọt, thêm cờ <code>needs_review</code>, nới lọc N5k train, tối ưu CPU.</span></div>
+        <div><b>Đầu ra / Đạt</b><span>Sai số trung bình giảm rõ rệt so với mức 72% hiện tại; toàn bộ unit test xanh.</span></div>
+      </div>
+      <ul>
+        <li><b>Sửa lỗi Fallback nhảy vọt:</b> Khi diện tích đo được nhỏ hơn 0.1&times; hoặc lớn hơn 5&times; khẩu phần chuẩn, thay vì vứt đi và thay bằng 100% khẩu phần Chuẩn (VD: 43 g cơm bị biến thành 243 g!), hãy <b>kẹp mềm (clamp)</b> về mức Nhỏ (0.75&times;) hoặc Lớn (1.5&times;) gần nhất.</li>
+        <li><b>Thêm cờ <code>needs_review: true/false</code>:</b> Bật <code>true</code> khi chạm fallback, viền cắt quá nhỏ, hoặc khoảng cách camera đo ra ngoài vùng hợp lý (VD: &lt;18 cm hoặc &gt;75 cm) để UI tô vàng nhắc người dùng kiểm tra.</li>
+        <li><b>Nới lọc N5k train (<code>--min-frac 0.6</code>):</b> Lấy thêm đĩa cho <b>6 món</b> có đủ mẫu trong N5k (<code>cabbage</code> 68, <code>avocado</code> 47, <code>pasta</code> 24, <code>hash_brown</code> 24, <code>fried_rice</code> 23, <code>waffle</code> 11; riêng <code>yeast_bread</code> cả bộ N5k chỉ có 2 đĩa) để giảm số món phải đoán độ dày mặc định.</li>
+        <li><b>Đặt độ dày đặc trưng theo từng lớp cho 9 món VFN-only:</b> Thay hằng số chung <code>0.764 cm</code> bằng <code>typical_thickness_cm</code> riêng cho từng món (VD: <code>cheese_burger</code> ~5.0 cm, <code>french_fries</code> / <code>mashed_potatoes</code> ~2.5 cm, <code>fried_egg</code> ~0.7 cm) để tránh đánh giá thiếu 3–5&times; trên món dày.</li>
+        <li><b>Tối ưu CPU (nếu chậm):</b> Nếu chạy CPU toàn chuỗi quá lâu cho web app, cân nhắc xuất YOLO/SAM sang định dạng <b>ONNX</b> hoặc giảm kích thước ảnh đầu vào cho Depth Anything.</li>
+      </ul>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase">
+      <div class="phase-head">
+        <h3 class="phase-title">Giai đoạn 3: Thử nghiệm bằng ảnh điện thoại thật (Phone Pilot)</h3>
+        <div><span class="badge b-terra">Mỗi bạn chụp 3–5 ảnh</span> <span class="badge b-em">~30 phút chấm điểm</span></div>
+      </div>
+      <div class="io-strip">
+        <div><b>Đầu vào</b><span>10–20 ảnh bữa ăn thật do nhóm tự chụp bằng điện thoại — ưu tiên chụp gần thẳng từ trên xuống (<b>~75&deg;–90&deg;</b>), vì chụp nghiêng 45&deg; không hiệu chỉnh góc sẽ hụt ~30% diện tích 2D.</span></div>
+        <div><b>Việc chính</b><span>Chạy <code>predict_meal()</code> với tiêu cự tính theo ảnh điện thoại/EXIF, kiểm tra YOLO bắt đủ món không &amp; tỉ lệ khoảng cách <code>&divide; 2.3</code> (khớp từ RealSense căng-tin) có cần hiệu chỉnh riêng cho điện thoại không.</span></div>
+        <div><b>Đầu ra / Đạt</b><span>Xác nhận hệ số khoảng cách dùng được cho điện thoại thật (hoặc hiệu chỉnh lại nếu cần).</span></div>
+      </div>
+      <p><i>Lưu ý:</i> Nếu cân được từng món bằng cân bếp lúc chụp càng tốt; nếu không có cân vẫn kiểm tra được khả năng nhận diện món và độ hợp lý của khẩu phần S/M/L.</p>
+    </div>
+
+    <!-- Phase 4 -->
+    <div class="phase">
+      <div class="phase-head">
+        <h3 class="phase-title">Giai đoạn 4 (Bước 6): Đánh giá chốt 1 lần duy nhất (Final Evaluation)</h3>
+        <div><span class="badge b-bad">Luật No Data Leakage</span> <span class="badge b-em">~10 phút</span></div>
+      </div>
+      <p>Đóng băng toàn bộ code, trọng số YOLO và file hiệu chỉnh &rarr; chạy chấm điểm <b>đúng 1 lần</b> trên <b><code>VFN test</code> (1,016 ảnh &mdash; chưa từng đụng vào từ đầu dự án)</b> và <b><code>Nutrition5k test</code> (49 đĩa)</b>. Tuyệt đối không sửa tham số sau khi xem kết quả tập test. <i>(Lưu ý trung thực cho báo cáo: vì 49 đĩa N5k test đã từng được xem ở bước đối chứng kiến trúc 3D vs 2D ban đầu, mọi tinh chỉnh GĐ2 chỉ dùng <code>n5k_val</code>; hai phép đo hoàn toàn chưa từng chạm là <code>VFN test</code> và <b>Phone Pilot</b> ở GĐ3.)</i></p>
+    </div>
+
+    <!-- Phase 5 -->
+    <div class="phase">
+      <div class="phase-head">
+        <h3 class="phase-title">Giai đoạn 5 (Bước 7): Bàn giao cho nhóm ICT</h3>
+        <div><span class="badge b-em">~45 phút</span></div>
+      </div>
+      <p>Nhóm ICT chỉ gọi duy nhất 1 hàm Python: <code>predict_meal(image_path)</code> (bật sẵn <code>agnostic_nms=True, nms_iou=0.70</code>). Cần hoàn tất: file kiểm tra bàn giao <code>test_handover.py</code>, báo cáo kết quả cuối <code>evaluation_results.md</code>, danh sách thư viện <code>requirements-ds.txt</code>, và thống nhất với ICT giữ nguyên <code>bbox</code> để vẽ khung overlay, đổi <code>volume_cm3</code> (kế hoạch cũ) sang <code>area_cm2</code> + <code>variants</code> + <code>needs_review</code> (và thống nhất giữ hay đổi tên trường <code>volume_source</code>).</p>
+      <details>
+        <summary>Xem mẫu JSON trả về cho nhóm ICT (25 lớp)</summary>
+<pre><code>{
+  "items": [
+    {
+      "class_id": 20,
+      "food_name": "red_meat",
+      "variants": ["steak", "pork_chop", "meat_loaf"],
+      "bbox": [120, 84, 340, 295],
+      "confidence": 0.84,
+      "area_cm2": 96.4,
+      "estimated_mass_g": 135.0,
+      "portion_preset": "Standard",
+      "kcal": 295.2,
+      "volume_source": "area",
+      "needs_review": false
+    }
+  ],
+  "total_calories": 295.2,
+  "camera_distance_cm": 35.4,
+  "mass_method": "area",
+  "timings_ms": { "yolo_ms": 26.0, "sam_ms": ..., "depth_ms": ..., "total_ms": ... }
+}</code></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- SECTION 7: FUTURE WORK -->
+  <section id="tuong-lai">
+    <h2><span class="num">7</span>Hướng phát triển tương lai (sau khi nộp môn học)</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>1. Đo kích thước bằng vật chuẩn hoặc LiDAR/ARCore</h4>
+        <p>Thay vì đoán khoảng cách từ 1 ảnh thường, nhận diện thêm chiếc thìa / thẻ / đường kính đĩa chuẩn hoặc dùng ARCore/LiDAR trên điện thoại để biết chính xác tuyệt đối 1 pixel = bao nhiêu cm.</p>
+      </div>
+      <div class="card">
+        <h4>2. Gộp YOLO + MobileSAM thành 1 model <code>YOLO-seg</code></h4>
+        <p>Model <code>YOLO-seg</code> vừa tìm món vừa cắt viền trong 1 lần chạy — bỏ hẳn MobileSAM (~39 MB), giảm đáng kể thời gian chờ trên CPU/mobile.</p>
+      </div>
+      <div class="card">
+        <h4>3. Mở rộng món ăn Việt Nam</h4>
+        <p>Bổ sung ảnh và bảng dinh dưỡng (Viện Dinh Dưỡng VN) cho phở, bún, cơm tấm, thịt kho… thay vì chỉ 25 món trong VFN.</p>
+      </div>
+      <div class="card">
+        <h4>4. Tự học từ phản hồi người dùng</h4>
+        <p>Lưu các lần người dùng hay bấm sửa (ví dụ đổi <code>Standard &rarr; Small</code>) để tinh chỉnh dần hệ số <code>g/cm&sup2;</code> cho sát khẩu phần thực tế.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 8: TEAM CHECKLIST + GLOSSARY -->
+  <section id="chot">
+    <h2><span class="num">8</span>4 việc cả nhóm cần thống nhất &amp; Từ điển 30 giây</h2>
+    <div class="callout em">
+      <ul class="checklist" id="teamChecklist">
+        <li><input type="checkbox" id="c1"><label for="c1"><b>Đồng bộ bảng dinh dưỡng &amp; biến thể với ICT:</b> Gửi bảng <code>nutrition_density_table.json</code> (25 lớp + <code>variants</code>) để ICT hiển thị đúng tên món và tùy chọn cắt thịt trên giao diện.</label></li>
+        <li><input type="checkbox" id="c2"><label for="c2"><b>Server chạy CPU hay GPU:</b> Hỏi ICT backend FastAPI sẽ chạy trên CPU thuần hay có GPU để đặt mục tiêu tối ưu tốc độ phù hợp.</label></li>
+        <li><input type="checkbox" id="c3"><label for="c3"><b>Cập nhật JSON bàn giao:</b> Báo ICT giữ trường <code>bbox</code>, đổi <code>volume_cm3</code> thành <code>area_cm2</code>, thêm <code>variants</code> + <code>needs_review</code>, và thống nhất tên khóa <code>volume_source</code>.</label></li>
+        <li><input type="checkbox" id="c4"><label for="c4"><b>Chụp bộ ảnh điện thoại thử nghiệm:</b> Phân công mỗi bạn chụp 3–5 ảnh bữa ăn thật cho Giai đoạn 3.</label></li>
+      </ul>
+    </div>
+
+    <details>
+      <summary>Từ điển 30 giây cho người mới (bấm để mở rộng)</summary>
+      <ul>
+        <li><b>YOLO:</b> Mô hình AI nhìn ảnh và khoanh khung chữ nhật quanh từng món ăn kèm tên món.</li>
+        <li><b>MobileSAM:</b> Mô hình cắt viền (segmentation) tách đúng hình dáng món ăn khỏi nền đĩa.</li>
+        <li><b>Depth Anything:</b> Mô hình AI đoán độ sâu từ 1 ảnh thường — dùng để đoán camera cách đĩa bao nhiêu cm.</li>
+        <li><b>g/cm&sup2;:</b> Trung bình 1 cm&sup2; bề mặt món đó nhìn từ trên xuống nặng khoảng bao nhiêu gram.</li>
+        <li><b>Nutrition5k:</b> Bộ dữ liệu của Google có ảnh chụp từ trên xuống kèm cân nặng gram thật — làm "cân điện tử" để kiểm tra bộ tính calo.</li>
+        <li><b>Fallback:</b> Cơ chế dự phòng khi số đo ra kết quả vô lý (quá nhỏ hoặc quá lớn), quay về mức khẩu phần an toàn.</li>
+        <li><b>Outlier:</b> Các ca đoán lệch quá xa (kéo trung bình sai số lên cao).</li>
+        <li><b>No Data Leakage:</b> Không để dữ liệu thi (<code>VFN test</code>, <code>N5k test</code>) lọt vào lúc huấn luyện hoặc chỉnh tham số.</li>
+        <li><b>Human-in-the-loop:</b> AI gợi ý trước, người dùng bấm sửa nhanh S/M/L hoặc chọn loại thịt.</li>
+        <li><b>ONNX:</b> Định dạng tối ưu giúp mô hình AI chạy nhanh hơn trên CPU thông thường.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  // 1. Light/Dark toggle
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  const labels = { auto: 'Giao diện: Tự động', light: 'Giao diện: Sáng', dark: 'Giao diện: Tối' };
+  const order = ['auto', 'light', 'dark'];
+  let mode = 'auto';
+  themeBtn.addEventListener('click', () => {
+    mode = order[(order.indexOf(mode) + 1) % order.length];
+    if (mode === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', mode);
+    themeBtn.textContent = labels[mode];
+  });
+
+  // 2. Scroll progress bar
+  const bar = document.getElementById('progress');
+  const updateBar = () => {
+    const h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+  };
+  window.addEventListener('scroll', updateBar, { passive: true });
+  updateBar();
+
+  // 3. 25-class coverage filter
+  const filterBtns = Array.from(document.querySelectorAll('#filterBar button'));
+  const tableRows = Array.from(document.querySelectorAll('#classTable tbody tr'));
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.f;
+      filterBtns.forEach(b => b.classList.toggle('on', b === btn));
+      tableRows.forEach(tr => {
+        const show = f === 'all' || tr.dataset.cat === f;
+        tr.classList.toggle('hidden-row', !show);
+      });
+    });
+  });
+
+  // 4. Accessible Tabs (click + Left/Right arrows)
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  const activateTab = (tab) => {
+    tabs.forEach(t => {
+      const sel = t === tab;
+      t.setAttribute('aria-selected', String(sel));
+      t.tabIndex = sel ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !sel;
+    });
+    tab.focus();
+  };
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const next = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+        activateTab(tabs[next]);
+      }
+    });
+  });
+
+  // 5. Interactive Calorie Area Simulator
+  const FOODS = {
+    pizza:      { label: 'Pizza',       gPerCm2: 0.462, kcal100: 266,   stdG: 107.0 },
+    red_meat:   { label: 'Thịt đỏ',     gPerCm2: 0.900, kcal100: 218.7, stdG: 130.7 },
+    chicken:    { label: 'Thịt gà',     gPerCm2: 0.929, kcal100: 198.5, stdG: 138.5 },
+    broccoli:   { label: 'Bông cải',    gPerCm2: 0.489, kcal100: 35,    stdG: 156.0 },
+    white_rice: { label: 'Cơm trắng',   gPerCm2: 0.632, kcal100: 130,   stdG: 158.0 },
+    bacon:      { label: 'Bacon',       gPerCm2: 0.194, kcal100: 548,   stdG: 24.3  }
+  };
+  let curKey = 'pizza';
+  const foodBtns = document.getElementById('foodBtns');
+  const areaSlider = document.getElementById('areaSlider');
+  const distSlider = document.getElementById('distSlider');
+
+  Object.entries(FOODS).forEach(([k, info]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = info.label;
+    if (k === curKey) b.classList.add('on');
+    b.addEventListener('click', () => {
+      curKey = k;
+      Array.from(foodBtns.children).forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      renderLab();
+    });
+    foodBtns.appendChild(b);
+  });
+
+  const renderLab = () => {
+    const pct = Number(areaSlider.value);
+    const dist = Number(distSlider.value);
+    document.getElementById('areaPctLbl').textContent = pct + '%';
+    document.getElementById('distLbl').textContent = dist + ' cm';
+
+    const fPx = 463;
+    const imgPx = 640 * 480 * (pct / 100);
+    const cmPx = dist / fPx;
+    const areaCm2 = imgPx * cmPx * cmPx;
+    const f = FOODS[curKey];
+    const massG = areaCm2 * f.gPerCm2;
+    const kcal = massG * f.kcal100 / 100;
+    const ratio = massG / f.stdG;
+    const preset = ratio < 0.8 ? 'Nhỏ (S)' : (ratio <= 1.2 ? 'Chuẩn (M)' : 'Lớn (L)');
+
+    document.getElementById('outArea').textContent = areaCm2.toFixed(1) + ' cm²';
+    document.getElementById('outMass').textContent = Math.round(massG) + ' g';
+    document.getElementById('outKcal').textContent = Math.round(kcal) + ' kcal';
+    document.getElementById('outPreset').textContent = preset;
+
+    const r = Math.max(16, Math.min(72, Math.sqrt(pct) * 11.2));
+    document.getElementById('svgFood').setAttribute('r', r.toFixed(1));
+    document.getElementById('svgFoodTxt').textContent = f.label;
+    document.getElementById('svgDistTxt').textContent = 'Camera cách đĩa ~' + dist + ' cm';
+  };
+  areaSlider.addEventListener('input', renderLab);
+  distSlider.addEventListener('input', renderLab);
+  renderLab();
+})();
+</script>
+</body>
+</html>
