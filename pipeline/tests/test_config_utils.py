@@ -12,7 +12,7 @@ class TestConfigUtils(unittest.TestCase):
         cfg = load_config(None)
         p = paths_from_config(cfg)
         self.assertTrue(str(p["nutrition_table"]).endswith("models/v1_25class/nutrition_density_table.json"))
-        self.assertTrue(str(p["area_calibration"]).endswith("data/area_calibration_25.json"))
+        self.assertTrue(str(p["area_calibration"]).endswith("data/area_calibration_25_clean.json"))
         self.assertTrue(str(p["density_calibration"]).endswith("data/density_calibration_25.json"))
         self.assertTrue(p["nutrition_table"].is_absolute())
 

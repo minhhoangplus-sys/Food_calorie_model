@@ -11,7 +11,7 @@ photo ─► ① YOLO11n: find foods (25 classes) ─► ② MobileSAM: exact ou
 Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far the camera is from the plate
 (÷ 2.31, its usual over-estimate on close-up food), and `cm per pixel = distance / focal length`.
 
-## Where we are (2026-12-11)
+## Where we are (2026-12-14)
 
 | Part | Status |
 |---|---|
@@ -20,7 +20,7 @@ Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far th
 | Step 4: YOLOv8n vs YOLO11n on VFN val | ✅ YOLO11n (`reports/val_benchmark_report.md`) |
 | Step 5: calorie engine (area method, checked on Nutrition5k weighed plates) | ✅ |
 | Phase 1: 25-class model + overhead fine-tune + clean Nutrition5k labels | ✅ (`reports/phase1_25class_report.md`) |
-| Phase 2: fix outliers (gentler fallback, "needs review" flag) | ⏳ next |
+| Phase 2: fix outliers (gentler fallback, "needs review" flag) | ✅ (`reports/phase2_gentle_fallback.md`), now the app default |
 | Phase 3: phone-photo test with ICT (10–20 weighed meals) | ⏳ guide ready: `docs/guides/phase3_ict_photo_guide_vi.html` |
 | Phase 4 / Step 6: one-time final score on VFN test | ⏳ (VFN test still untouched) |
 | Phase 5 / Step 7: handover to ICT (`predict_meal()`, `test_handover.py`) | ⏳ |
@@ -37,6 +37,18 @@ Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far th
 Model: `best_n5k_25_clean.pt` (25-class YOLO11n fine-tuned on VFN + Nutrition5k train with hand-fixed labels).
 Details: `reports/n5k_clean_labels_compare.md`. Context: the Nutrition5k paper's RGB-only model is ~26% kcal error.
 
+The test-plate numbers above are from **before Phase 2**. The 49 test plates stay locked until the final score (Phase 4).
+Phase 2 was measured on train plates only. On the 40 train plates the model never trained on (gentle fallback, agnostic NMS on):
+
+| | Before Phase 2 | After Phase 2 |
+|---|---|---|
+| kcal mean absolute error | 97.6 | **67.5** |
+| Plates more than 2× wrong | 4 | **2** |
+| Foods given a standard serving instead of a measurement | 9 | **1** |
+
+App default settings (`pipeline/pipeline_config.yaml`): `best_n5k_25_clean.pt`, `area_calibration_25_clean.json`,
+`detection.agnostic_nms: true`, `mass.gentle_fallback: true`.
+
 ## Folder map
 
 | Path | What |
@@ -46,7 +58,7 @@ Details: `reports/n5k_clean_labels_compare.md`. Context: the Nutrition5k paper's
 | `pipeline/predict.py` | **The app**: `predict_meal(image_path)` → JSON |
 | `pipeline/segmenter.py`, `depth_estimator.py`, `area_mass.py`, `nutrition.py` | ② outline, ③ distance and grams, ④ kcal |
 | `pipeline/volume_estimator.py` | old 3D volume method (kept as an option, `--method volume`) |
-| `pipeline/pipeline_config.yaml` | app settings: model, thresholds, camera, method (`pipeline_config_28.yaml` = old 28 classes) |
+| `pipeline/pipeline_config.yaml` | app settings (best setup). Others: `_25_clean` / `_25_clean_agn` (Phase 1-2 comparisons), `_28` (old 28 classes) |
 | `pipeline/eval_*.py`, `fit_area.py`, `calibrate_density.py`, `finetune_n5k.py` | tools that measure and tune the app on Nutrition5k |
 | `pipeline/remap_25.py`, `build_dataset_25.py` | 28 → 25 classes (chicken_breast+thigh → chicken; steak+pork_chop+meat_loaf → red_meat) |
 | `pipeline/n5k_*.py` | Nutrition5k: download, auto-boxes, review |
@@ -69,7 +81,7 @@ Not in git (too big), put them next to the repo / in `models/`:
 |---|---|
 | `../yolo_dataset/` (VFN, YOLO format) | built from the raw VFN download by the `Data_Preprocessing` notebook; `../yolo_dataset_25/` by `pipeline/build_dataset_25.py` |
 | `models/best_v1_25class.pt` | GitHub Release `v1.0` of this repo |
-| `models/best_n5k_25_clean.pt` | not released yet (ask the DS team) |
+| `models/best_n5k_25_clean.pt` | **GitHub Release `v1.1`** of this repo (the app default). SHA256 `b30b47712f5c3010b68c6451e8f48dc1a89f485aa469ae8d8cc2f0a26cd8f6e6` |
 | `models/mobile_sam.pt` | Ultralytics assets (MobileSAM) |
 | Depth Anything V2 | downloaded automatically from Hugging Face on first run |
 | Nutrition5k photos | `python pipeline/n5k_download.py` then `n5k_build_images.py` (see `data/nutrition5k/README.md`) |
@@ -77,14 +89,13 @@ Not in git (too big), put them next to the repo / in `models/`:
 ## Run
 
 ```bash
-python pipeline/predict.py --image path/to/photo.jpg                 # photo -> JSON (foods, grams, kcal)
-python pipeline/predict.py --image x.jpg --config pipeline/pipeline_config_25_clean.yaml   # best model so far
+python pipeline/predict.py --image path/to/photo.jpg                 # photo -> JSON (foods, grams, kcal), best setup
 ```
 
 Re-measure on Nutrition5k (fit on train plates only, then score):
 
 ```bash
-C=pipeline/pipeline_config_25_clean.yaml
+C=pipeline/pipeline_config.yaml
 python pipeline/eval_nutrition5k.py --config $C --tag _area25clean_pre --no-summary
 python pipeline/fit_area.py --csv reports/step5_n5k_dishes_area25clean_pre.csv --config $C
 python pipeline/eval_nutrition5k.py --config $C --tag _area25clean
@@ -96,6 +107,21 @@ python pipeline/eval_nutrition5k.py --config $C --tag _area25clean
   VFN test is scored **once**, at the very end.
 - Keep the tests green; add a test before new logic.
 - Report every number with its data and sample size.
+
+## Output (what ICT receives)
+
+Per food: `food_name`, `bbox`, `confidence`, `estimated_mass_g`, `kcal`, `volume_source`, `fallback_reason`, `needs_review`, ...
+Per meal: `items`, `total_calories`, `needs_review`, `review_reasons`, `camera_distance_cm`, ...
+
+| `volume_source` | Meaning |
+|---|---|
+| `area` | grams measured from the photo |
+| `fallback` | could not measure, a standard serving is used (`needs_review` = true) |
+| `duplicate` | an empty extra box of a food already counted: **0 g**, show it hidden or not at all |
+
+`needs_review` = true when a food uses a standard serving, when a very small portion was kept as measured, or when the
+camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
+Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`.
 
 ## Learning path (read in this order)
 
@@ -114,7 +140,7 @@ python pipeline/eval_nutrition5k.py --config $C --tag _area25clean
 | Why YOLO11n, not a bigger model? | YOLO11s gained +0.002 mAP but is ~2.3× slower on CPU (`reports/yolo_experiments_summary.md`). |
 | Why 25 classes, not 28? | 18% of errors were look-alike meats with the wrong name; merging them into chicken / red_meat raised VFN val mAP50-95 0.473 → 0.504 (same 536 images). Variants (e.g. steak vs pork chop) are kept for the user to pick. |
 | Why Nutrition5k? | VFN has no grams. Nutrition5k plates were weighed, so grams can be learned (train plates) and checked (test plates). |
-| Biggest remaining error? | Guessing the camera distance from one photo (31% → 20% with the true distance), and the fallback to a standard serving on odd measurements (Phase 2). |
+| Biggest remaining error? | Guessing the camera distance from one photo (31% → 20% with the true distance). Phase 2 fixed the second one (standard serving replacing odd measurements); Phase 3 tests a card in the photo as a ruler. |
 | Will it work on phone photos? | Not proven yet: Phase 3 tests 10–20 weighed phone meals. |
 
 ---
@@ -123,5 +149,5 @@ python pipeline/eval_nutrition5k.py --config $C --tag _area25clean
 
 Mô-đun Python: **ảnh bữa ăn → món gì → bao nhiêu gam → bao nhiêu kcal**. YOLO11n tìm món (25 lớp), MobileSAM vẽ viền,
 diện tích (cm²) × gam/cm² ra gam, rồi tra bảng ra kcal. Kết quả hiện tại trên 49 đĩa Nutrition5k (đã cân): sai số gam trung vị
-**31%**, sai số calo trung bình **114 kcal**. Trọng số mô hình (`*.pt`) không để trong git. Người mới nên đọc theo mục
+**31%**, sai số calo trung bình **114 kcal** (trước Giai đoạn 2). Giai đoạn 2 (trên đĩa train) giảm sai số calo 97.6 → 67.5 kcal và thêm cờ `needs_review` ("vui lòng kiểm tra"). Trọng số mô hình (`*.pt`) không để trong git. Người mới nên đọc theo mục
 "Learning path" ở trên, bắt đầu từ `docs/guides/project_explorer.html`. Quy tắc quan trọng nhất: **không chỉnh tham số dựa trên tập test**.
