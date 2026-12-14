@@ -19,6 +19,7 @@ mass:
   # "volume": grams = depth volume x density (Nutrition5k test: 84% median error with Depth Anything)
   method: "area"
   area_calibration: "data/area_calibration.json"   # written by pipeline/fit_area.py from Nutrition5k TRAIN plates
+  gentle_fallback: false   # true -> empty duplicate boxes count 0 g, small measured pieces keep their grams (Phase 2)
 
 detection:
   conf_threshold: null    # null -> use model_meta.json (0.25)
@@ -38,6 +39,7 @@ camera:
   # "fixed": camera_distance_cm (e.g. a stand at a known height)
   distance_source: "depth_anything"
   camera_distance_cm: 36
+  review_distance_cm: [18, 75]   # outside this range -> every food gets needs_review (plausible hand-held phone)
 
 volume:
   box_expand: 0.05        # enlarge each box by 5% before giving it to SAM

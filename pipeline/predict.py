@@ -46,6 +46,64 @@ def yolo_kwargs(det_cfg: dict[str, Any], conf: float) -> dict[str, Any]:
             "agnostic_nms": bool(det_cfg.get("agnostic_nms") or False), "verbose": False}
 
 
+def decide_masses(names: list[str], px: list[int], grams: list[float], serving: dict[str, float], min_px: int,
+                  ratio_ok: tuple[float, float], distance_ok: bool, gentle: bool) -> list[dict[str, Any]]:
+    """Choose each item's grams: measured (area), standard serving (fallback) or 0 g (duplicate).
+
+    Old rule (gentle=False): too few pixels, or grams outside ratio_ok x serving -> full standard serving.
+    Gentle rule: a box with too few pixels is a duplicate (0 g) when the same food is measured in another box,
+    and only one such box per unmeasured food gets a serving; a small but measured piece keeps its grams.
+    Items are expected in YOLO order (most confident first)."""
+    lo, hi = ratio_ok
+    measured = {n for n, p in zip(names, px) if p >= min_px} if distance_ok else set()
+    served: set[str] = set()
+    out = []
+    for n, p, g in zip(names, px, grams):
+        s = serving[n]
+        if not distance_ok:
+            d = {"source": "fallback", "mass_g": s, "reason": "no camera distance"}
+        elif p < min_px:
+            if gentle and (n in measured or n in served):
+                d = {"source": "duplicate", "mass_g": 0.0, "reason": f"mask too small ({p} px), food already counted"}
+            else:
+                d = {"source": "fallback", "mass_g": s, "reason": f"mask too small ({p} px)"}
+                served.add(n)
+        elif g > hi * s:
+            d = {"source": "fallback", "mass_g": s, "reason": f"mass {round(g, 1)} g above {hi}x serving"}
+        elif g < lo * s:
+            if gentle:
+                d = {"source": "area", "mass_g": g, "reason": f"small portion kept ({round(g, 1)} g < {lo}x serving)"}
+            else:
+                d = {"source": "fallback", "mass_g": s, "reason": f"mass {round(g, 1)} g below {lo}x serving"}
+        else:
+            d = {"source": "area", "mass_g": g, "reason": None}
+        out.append(d)
+    return out
+
+
+def review_flags(items: list[dict[str, Any]], distance_cm: float,
+                 distance_ok: tuple[float, float]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Add needs_review to each item and to the meal, so the app can ask the user to check.
+
+    An item is flagged when its grams are a standard serving (fallback) or a small portion kept as measured;
+    every item is flagged when the camera distance is outside distance_ok (cm). Duplicate boxes (0 g) are not flagged."""
+    lo, hi = distance_ok
+    odd_distance = not (lo <= distance_cm <= hi)
+    reasons: list[str] = []
+    if odd_distance:
+        reasons.append(f"camera distance {round(distance_cm, 1)} cm outside {lo}-{hi} cm")
+    for it in items:
+        flag = odd_distance
+        if it["volume_source"] == "fallback":
+            flag = True
+            reasons.append(f"{it.get('food_name', 'food')}: standard serving used ({it.get('fallback_reason')})")
+        elif it["volume_source"] == "area" and (it.get("fallback_reason") or "").startswith("small portion"):
+            flag = True
+            reasons.append(f"{it.get('food_name', 'food')}: {it['fallback_reason']}")
+        it["needs_review"] = flag
+    return items, {"needs_review": bool(odd_distance or any(i["needs_review"] for i in items)), "review_reasons": reasons}
+
+
 def _variant_fields(table: NutritionTable, name: str, mass_g: float) -> dict[str, Any]:
     """{'variants': [...]} for merged groups (chicken, red_meat) so the UI can offer the exact cut; {} otherwise."""
     v = table.variant_kcals(name, mass_g)
@@ -121,7 +179,8 @@ class MealPredictor:
 
         if len(boxes) == 0:
             timings["total_ms"] = (time.perf_counter() - t0) * 1000
-            return {"items": [], "total_calories": 0.0, "image_size": [w, h], "timings_ms": _round(timings)}
+            return {"items": [], "total_calories": 0.0, "needs_review": True, "review_reasons": ["no food found"],
+                    "image_size": [w, h], "timings_ms": _round(timings)}
 
         # 2. Exact outlines: MobileSAM on boxes enlarged by 5%
         t = time.perf_counter()
@@ -210,19 +269,20 @@ class MealPredictor:
             distance = am.true_distance_cm(da_plate)
         cmpx = cm_per_px(distance, f_px)
         ratio_ok = tuple(vol_cfg["mass_ok_ratio"])
+        names = [self.table.by_id[int(c)] for c in classes]
+        pxs = [int(m.sum()) for m in masks]
+        areas = [p * cmpx**2 for p in pxs]
+        decisions = decide_masses(
+            names, pxs, [am.grams(n, a) for n, a in zip(names, areas)],
+            {n: float(self.table.rows[n]["standard_serving_g"]) for n in set(names)},
+            int(vol_cfg["min_kept_px"]), ratio_ok, distance > 0,
+            bool(self.cfg.get("mass", {}).get("gentle_fallback") or False),
+        )
         items = []
-        for i in range(len(boxes)):
-            name = self.table.by_id[int(classes[i])]
-            px = int(masks[i].sum())
-            area = px * cmpx**2
-            source, reason = "area", None
-            food = self.table.from_mass(name, am.grams(name, area))
-            if px < int(vol_cfg["min_kept_px"]) or not distance > 0:
-                source, reason = "fallback", f"mask too small ({px} px) or no camera distance"
-            elif not self.table.mass_is_plausible(name, food["estimated_mass_g"], ratio_ok):
-                source, reason = "fallback", f"mass {food['estimated_mass_g']} g outside {ratio_ok[0]}-{ratio_ok[1]}x serving"
-            if source == "fallback":
-                food = self.table.standard_serving(name)
+        for i, dec in enumerate(decisions):
+            name, px, area = names[i], pxs[i], areas[i]
+            source, reason = dec["source"], dec["reason"]
+            food = self.table.standard_serving(name) if source == "fallback" else self.table.from_mass(name, dec["mass_g"])
             items.append(
                 {
                     "class_id": int(classes[i]),
@@ -239,11 +299,13 @@ class MealPredictor:
                     **_variant_fields(self.table, name, food["estimated_mass_g"]),
                 }
             )
+        items, review = review_flags(items, distance, tuple(cam.get("review_distance_cm", [18.0, 75.0])))
         timings["volume_ms"] = (time.perf_counter() - t) * 1000
         timings["total_ms"] = (time.perf_counter() - t0) * 1000
         return {
             "items": items,
             "total_calories": round(sum(it["kcal"] for it in items), 1),
+            **review,
             "image_size": [w, h],
             "focal_px": round(f_px, 1),
             "camera_distance_cm": round(distance, 1),

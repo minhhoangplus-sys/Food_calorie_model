@@ -194,7 +194,8 @@ def run(yolo: str | None = None) -> None:
                 pg[it["food_name"]] = pg.get(it["food_name"], 0.0) + it["estimated_mass_g"]
             row.update({f"{tag}_est_g": dish_errors(truth, pg)["est_g"], f"{tag}_kcal": p["total_calories"],
                         f"{tag}_n_items": len(p["items"]),
-                        f"{tag}_n_fallback": sum(it["volume_source"] == "fallback" for it in p["items"])})
+                        f"{tag}_n_fallback": sum(it["volume_source"] == "fallback" for it in p["items"]),
+                        f"{tag}_needs_review": int(bool(p.get("needs_review")))})
         rows.append(row)
         if n % 25 == 0:
             print(f"{n}/{len(sel)}  {time.time() - t0:.0f}s", flush=True)
