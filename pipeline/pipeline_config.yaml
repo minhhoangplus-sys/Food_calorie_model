@@ -1,0 +1,50 @@
+# 25-class configuration (teammate's merged classes, Phase 1). The old 28-class setup is pipeline_config_28.yaml.
+# Step 5 configuration: YOLO box + MobileSAM mask + metric depth -> grams (area or volume) -> kcal
+# Paths are relative to Food_calorie_model/. Tune values on train/val images only, never on test.
+
+models:
+  yolo_weights: "models/best_n5k_25.pt"     # teammate 25-class YOLO11n (best_v1_25class.pt) fine-tuned with Nutrition5k overhead plates
+  model_meta: "models/model_meta_25.json"   # recommended_conf_threshold (0.15) is read from here
+  depth_model: "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf"
+  sam_weights: "models/mobile_sam.pt"       # 38.8 MB, from Ultralytics assets (git-ignored)
+  use_sam: true                             # false -> whole box + height filter
+
+data:
+  nutrition_table: "models/v1_25class/nutrition_density_table.json"   # v2.0.0 nested table with variants
+  # Per-food factor fitted on Nutrition5k TRAIN plates with true depth (pipeline/calibrate_density.py).
+  # Corrects foods whose top-down shape hides air (broccoli florets). null -> no correction.
+  density_calibration: "data/density_calibration_25.json"
+
+mass:
+  # "area"  : grams = mask area (cm2) x grams-per-cm2 (Nutrition5k test: 15% median error with a known camera distance)
+  # "volume": grams = depth volume x density (Nutrition5k test: 84% median error with Depth Anything)
+  method: "area"
+  area_calibration: "data/area_calibration_25.json"   # written by pipeline/fit_area.py from Nutrition5k TRAIN plates
+
+detection:
+  conf_threshold: null    # null -> use model_meta (25c: 0.15; 28c: 0.25)
+  nms_iou: 0.70           # same as Step 4 predict_iou
+  agnostic_nms: false   # true -> overlapping boxes with different names keep only the most confident
+  imgsz: 640
+
+camera:
+  fov_deg: 70             # assumed phone field of view
+  # Metric depth models trained on rooms put close-up food photos 2-3x too far away.
+  # "plate": rescale the depth map so the median plate level equals assumed_plate_cm.
+  # "none": trust the depth model's metres as they are.
+  scale_anchor: "plate"   # volume method only
+  assumed_plate_cm: 40     # volume method only
+  # Area method: how far the camera is from the plate.
+  # "depth_anything": Depth Anything plate distance / da_distance_ratio (from area_calibration)
+  # "fixed": camera_distance_cm (e.g. a stand at a known height)
+  distance_source: "depth_anything"
+  camera_distance_cm: 36
+
+volume:
+  box_expand: 0.05        # enlarge each box by 5% before giving it to SAM
+  ring_px: 15             # width of the plate-level ring around the box
+  h_min_cm: 0.3           # ignore pixels flatter than this
+  h_max_cm: 15.0          # cap on height, removes depth spikes
+  min_kept_px: 50         # fewer raised pixels than this -> fallback
+  width_ok_cm: [2.0, 40.0]
+  mass_ok_ratio: [0.1, 5.0]   # estimated mass / standard serving

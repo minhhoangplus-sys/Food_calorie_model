@@ -1,0 +1,26 @@
+{
+  "bacon": {
+    "factor": 0.31,
+    "n": 40
+  },
+  "baked_potato": {
+    "factor": 0.643,
+    "n": 17
+  },
+  "broccoli": {
+    "factor": 0.44,
+    "n": 22
+  },
+  "carrot": {
+    "factor": 1.02,
+    "n": 39
+  },
+  "green_beans": {
+    "factor": 1.175,
+    "n": 8
+  },
+  "pizza": {
+    "factor": 0.521,
+    "n": 64
+  }
+}
