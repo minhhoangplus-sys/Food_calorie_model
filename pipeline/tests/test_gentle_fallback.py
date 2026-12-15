@@ -38,6 +38,11 @@ class TestGentleFallback(unittest.TestCase):
     def test_too_big_still_falls_back(self):
         d = run(["broccoli"], [90000], [900.0])
         self.assertEqual(d[0]["source"], "fallback")
+        self.assertEqual(d[0]["mass_g"], 156.0 * 1.5)  # gentle: clamped to Large (1.5x), not Standard
+        self.assertIn("Large", d[0]["reason"])
+
+    def test_too_big_old_rule_gives_standard(self):
+        d = run(["broccoli"], [90000], [900.0], gentle=False)
         self.assertEqual(d[0]["mass_g"], 156.0)
 
     def test_old_behaviour_when_off(self):
@@ -48,6 +53,16 @@ class TestGentleFallback(unittest.TestCase):
     def test_no_distance_falls_back(self):
         d = decide_masses(["broccoli"], [5000], [40.0], SERV, 50, (0.1, 5.0), distance_ok=False, gentle=True)
         self.assertEqual(d[0]["source"], "fallback")
+
+    def test_no_distance_gives_one_serving_per_food(self):
+        d = decide_masses(["broccoli", "broccoli", "broccoli", "red_meat"], [5000, 0, 3, 9000], [0, 0, 0, 0], SERV, 50,
+                          (0.1, 5.0), distance_ok=False, gentle=True)
+        self.assertEqual([x["source"] for x in d], ["fallback", "duplicate", "duplicate", "fallback"])
+        self.assertEqual(sum(x["mass_g"] for x in d), 156.0 + 150.0)
+
+    def test_no_distance_old_rule_serves_every_box(self):
+        d = decide_masses(["broccoli", "broccoli"], [5000, 0], [0, 0], SERV, 50, (0.1, 5.0), distance_ok=False, gentle=False)
+        self.assertEqual([x["mass_g"] for x in d], [156.0, 156.0])
 
 
 if __name__ == "__main__":

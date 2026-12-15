@@ -119,8 +119,8 @@ Per meal: `items`, `total_calories`, `needs_review`, `review_reasons`, `camera_d
 | `fallback` | could not measure, a standard serving is used (`needs_review` = true) |
 | `duplicate` | an empty extra box of a food already counted: **0 g**, show it hidden or not at all |
 
-`needs_review` = true when a food uses a standard serving, when a very small portion was kept as measured, or when the
-camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
+`needs_review` = true when a food uses a standard serving, when a very small portion was kept as measured, when its
+grams-per-cm² is a guess (16 foods with no weighed plates), or when the camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
 Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`.
 
 ## Learning path (read in this order)

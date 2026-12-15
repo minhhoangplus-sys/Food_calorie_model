@@ -46,13 +46,17 @@ def yolo_kwargs(det_cfg: dict[str, Any], conf: float) -> dict[str, Any]:
             "agnostic_nms": bool(det_cfg.get("agnostic_nms") or False), "verbose": False}
 
 
+LARGE_RATIO = 1.5  # Large portion = 1.5x the standard serving (nutrition table S/M/L rule)
+
+
 def decide_masses(names: list[str], px: list[int], grams: list[float], serving: dict[str, float], min_px: int,
                   ratio_ok: tuple[float, float], distance_ok: bool, gentle: bool) -> list[dict[str, Any]]:
     """Choose each item's grams: measured (area), standard serving (fallback) or 0 g (duplicate).
 
     Old rule (gentle=False): too few pixels, or grams outside ratio_ok x serving -> full standard serving.
     Gentle rule: a box with too few pixels is a duplicate (0 g) when the same food is measured in another box,
-    and only one such box per unmeasured food gets a serving; a small but measured piece keeps its grams.
+    and only one such box per unmeasured food gets a serving; a small but measured piece keeps its grams;
+    grams above ratio_ok are clamped to a Large portion (1.5x serving); with no camera distance, one serving per food.
     Items are expected in YOLO order (most confident first)."""
     lo, hi = ratio_ok
     measured = {n for n, p in zip(names, px) if p >= min_px} if distance_ok else set()
@@ -61,7 +65,11 @@ def decide_masses(names: list[str], px: list[int], grams: list[float], serving: 
     for n, p, g in zip(names, px, grams):
         s = serving[n]
         if not distance_ok:
-            d = {"source": "fallback", "mass_g": s, "reason": "no camera distance"}
+            if gentle and n in served:
+                d = {"source": "duplicate", "mass_g": 0.0, "reason": "no camera distance, food already counted"}
+            else:
+                d = {"source": "fallback", "mass_g": s, "reason": "no camera distance"}
+                served.add(n)
         elif p < min_px:
             if gentle and (n in measured or n in served):
                 d = {"source": "duplicate", "mass_g": 0.0, "reason": f"mask too small ({p} px), food already counted"}
@@ -69,7 +77,11 @@ def decide_masses(names: list[str], px: list[int], grams: list[float], serving: 
                 d = {"source": "fallback", "mass_g": s, "reason": f"mask too small ({p} px)"}
                 served.add(n)
         elif g > hi * s:
-            d = {"source": "fallback", "mass_g": s, "reason": f"mass {round(g, 1)} g above {hi}x serving"}
+            if gentle:
+                d = {"source": "fallback", "mass_g": LARGE_RATIO * s,
+                     "reason": f"mass {round(g, 1)} g above {hi}x serving, set to Large ({LARGE_RATIO}x serving)"}
+            else:
+                d = {"source": "fallback", "mass_g": s, "reason": f"mass {round(g, 1)} g above {hi}x serving"}
         elif g < lo * s:
             if gentle:
                 d = {"source": "area", "mass_g": g, "reason": f"small portion kept ({round(g, 1)} g < {lo}x serving)"}
@@ -86,13 +98,18 @@ def review_flags(items: list[dict[str, Any]], distance_cm: float,
     """Add needs_review to each item and to the meal, so the app can ask the user to check.
 
     An item is flagged when its grams are a standard serving (fallback) or a small portion kept as measured;
-    every item is flagged when the camera distance is outside distance_ok (cm). Duplicate boxes (0 g) are not flagged."""
+    a measured item whose grams-per-cm2 is a guess (g_per_cm2_source "thickness": no weighed plates for that food)
+    is flagged too; every item is flagged when the camera distance is outside distance_ok (cm).
+    Duplicate boxes (0 g) are never flagged."""
     lo, hi = distance_ok
     odd_distance = not (lo <= distance_cm <= hi)
     reasons: list[str] = []
     if odd_distance:
         reasons.append(f"camera distance {round(distance_cm, 1)} cm outside {lo}-{hi} cm")
     for it in items:
+        if it["volume_source"] == "duplicate":
+            it["needs_review"] = False
+            continue
         flag = odd_distance
         if it["volume_source"] == "fallback":
             flag = True
@@ -100,6 +117,9 @@ def review_flags(items: list[dict[str, Any]], distance_cm: float,
         elif it["volume_source"] == "area" and (it.get("fallback_reason") or "").startswith("small portion"):
             flag = True
             reasons.append(f"{it.get('food_name', 'food')}: {it['fallback_reason']}")
+        elif it["volume_source"] == "area" and it.get("g_per_cm2_source") == "thickness":
+            flag = True
+            reasons.append(f"{it.get('food_name', 'food')}: grams per cm2 is a guess (no weighed plates for this food)")
         it["needs_review"] = flag
     return items, {"needs_review": bool(odd_distance or any(i["needs_review"] for i in items)), "review_reasons": reasons}
 
@@ -282,7 +302,7 @@ class MealPredictor:
         for i, dec in enumerate(decisions):
             name, px, area = names[i], pxs[i], areas[i]
             source, reason = dec["source"], dec["reason"]
-            food = self.table.standard_serving(name) if source == "fallback" else self.table.from_mass(name, dec["mass_g"])
+            food = self.table.from_mass(name, dec["mass_g"])
             items.append(
                 {
                     "class_id": int(classes[i]),

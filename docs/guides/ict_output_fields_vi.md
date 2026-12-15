@@ -30,9 +30,15 @@ Chỉ có thêm các trường mới, và trường `volume_source` có thêm m�
 |---|---|
 | Dùng khẩu phần chuẩn thay vì đo | viền món quá nhỏ để đo |
 | Phần ăn rất nhỏ (dưới 0.1 lần khẩu phần chuẩn), vẫn giữ số đo | 10 g khoai tây |
+| Phần ăn quá lớn (trên 5 lần khẩu phần chuẩn) → hạ xuống mức **Lớn** (1.5 lần khẩu phần chuẩn) | `volume_source = "fallback"` |
+| Món **chưa có dữ liệu cân** (gam/cm² là ước đoán, `g_per_cm2_source = "thickness"`) | `cheese_burger`, `french_fries`, `pasta`, ... (16 món) |
 | Khoảng cách camera lạ (gần hơn 18 cm hoặc xa hơn 75 cm) | **mọi món** đều bị gắn cờ |
 
-Món `duplicate` **không bao giờ** bị gắn cờ (nó là 0 g).
+Món `duplicate` **không bao giờ** bị gắn cờ (nó là 0 g), kể cả khi khoảng cách camera lạ.
+Nếu không đo được khoảng cách camera: mỗi món chỉ nhận **một** khẩu phần chuẩn, các hộp thừa cùng món là `duplicate`.
+
+16 món chưa có dữ liệu cân (luôn được gắn cờ khi đo bằng diện tích): avocado, baked_beans, cabbage, cheese_burger,
+chicken_tender, chips, french_fries, fried_egg, fried_rice, hash_brown, mashed_potatoes, pancake, pasta, shrimp, waffle, yeast_bread.
 
 ## 5. Gợi ý cho giao diện
 

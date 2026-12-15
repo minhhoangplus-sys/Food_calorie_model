@@ -38,6 +38,23 @@ class TestReviewFlags(unittest.TestCase):
         self.assertTrue(all(i["needs_review"] for i in items))
         self.assertTrue(any("distance" in r for r in meal["review_reasons"]))
 
+    def test_duplicate_not_flagged_even_with_odd_distance(self):
+        items, meal = review_flags([item("duplicate", "mask too small (0 px), food already counted"), item()], 90.0, (18.0, 75.0))
+        self.assertFalse(items[0]["needs_review"])
+        self.assertTrue(items[1]["needs_review"])
+        self.assertTrue(meal["needs_review"])
+
+    def test_guessed_grams_per_cm2_flagged(self):
+        it = item(); it["g_per_cm2_source"] = "thickness"; it["food_name"] = "cheese_burger"
+        items, meal = review_flags([it], 36.0, (18.0, 75.0))
+        self.assertTrue(items[0]["needs_review"])
+        self.assertTrue(any("cheese_burger" in r and "guess" in r for r in meal["review_reasons"]))
+
+    def test_fitted_grams_per_cm2_not_flagged(self):
+        it = item(); it["g_per_cm2_source"] = "fitted"
+        items, _ = review_flags([it], 36.0, (18.0, 75.0))
+        self.assertFalse(items[0]["needs_review"])
+
     def test_no_items(self):
         items, meal = review_flags([], 36.0, (18.0, 75.0))
         self.assertEqual(items, [])
