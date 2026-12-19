@@ -9,7 +9,7 @@ Pixels -> cm needs one number per photo, the camera distance:
 Depth Anything's plate distance is too far by a fairly steady ratio (median 2.3x on Nutrition5k train),
 so distance = Depth Anything plate distance / da_distance_ratio.
 
-grams-per-cm2 is fitted on Nutrition5k TRAIN plates (pipeline/fit_area.py). Foods without enough train
+grams-per-cm2 is fitted on Nutrition5k TRAIN plates (pipeline/eval/fit_area.py). Foods without enough train
 plates use table density x a default thickness (the median thickness the fitted foods imply).
 """
 

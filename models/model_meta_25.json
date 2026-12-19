@@ -1,7 +1,7 @@
 {
   "winning_model": "yolo11n",
   "dataset_version": "v2_25class",
-  "source_weights": "models/best_v1_25class.pt fine-tuned on VFN-25 train + Nutrition5k train (pipeline/finetune_n5k.py)",
+  "source_weights": "models/best_v1_25class.pt fine-tuned on VFN-25 train + Nutrition5k train (pipeline/eval/finetune_n5k.py)",
   "exported_weights": "models/best_n5k_25.pt",
   "recommended_conf_threshold": 0.15,
   "imgsz": 640,

@@ -2,7 +2,9 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 
 from n5k_apply_review import to_yolo_lines  # noqa: E402
 

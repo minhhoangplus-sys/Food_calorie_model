@@ -15,7 +15,8 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path("/home/tuan/code/group project/Food_calorie_model")
-sys.path.insert(0, str(REPO / "pipeline"))
+for _p in ("pipeline", "pipeline/tools", "pipeline/eval"):
+    sys.path.insert(0, str(REPO / _p))
 from n5k_data import INGR_TO_CLASS_25, class_grams, parse_dish_line  # noqa: E402
 from ultralytics import YOLO  # noqa: E402
 

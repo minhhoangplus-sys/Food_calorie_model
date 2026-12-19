@@ -10,7 +10,7 @@ import yaml
 PIPELINE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = PIPELINE_DIR.parent
 DEFAULT_CONFIG = PIPELINE_DIR / "pipeline_config.yaml"        # 25 classes
-CONFIG_28 = PIPELINE_DIR / "pipeline_config_28.yaml"          # old 28-class setup
+CONFIG_28 = PIPELINE_DIR / "configs" / "pipeline_config_28.yaml"          # old 28-class setup
 
 
 def repo_path(p: str | Path) -> Path:

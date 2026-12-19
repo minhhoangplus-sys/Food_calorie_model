@@ -1,7 +1,7 @@
 """Detection before/after fine-tuning: models/best.pt vs models/best_n5k.pt.
 
-    python pipeline/eval_n5k_detection.py           # needs reviewed test labels (n5k_apply_review.py)
-    python pipeline/eval_n5k_detection.py --draft   # preview on unreviewed OWLv2 drafts (NOT for the report)
+    python pipeline/eval/eval_n5k_detection.py           # needs reviewed test labels (n5k_apply_review.py)
+    python pipeline/eval/eval_n5k_detection.py --draft   # preview on unreviewed OWLv2 drafts (NOT for the report)
 
 Scores VFN val (no regression check) and Nutrition5k test. Never touches VFN test.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 N5K = REPO / "data" / "nutrition5k" / "yolo"
 
 

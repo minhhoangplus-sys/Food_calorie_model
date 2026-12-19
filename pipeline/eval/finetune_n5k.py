@@ -1,7 +1,7 @@
 """Fine-tune the Step 4 YOLO11n on VFN train + Nutrition5k train (OWLv2 auto-boxes) to learn overhead photos.
 
-    python pipeline/finetune_n5k.py [--epochs 30] [--repeat 4]            # 28 classes -> models/best_n5k.pt
-    python pipeline/finetune_n5k.py --weights models/best_v1_25class.pt --vfn ../yolo_dataset_25 \
+    python pipeline/eval/finetune_n5k.py [--epochs 30] [--repeat 4]            # 28 classes -> models/best_n5k.pt
+    python pipeline/eval/finetune_n5k.py --weights models/best_v1_25class.pt --vfn ../yolo_dataset_25 \
         --n5k data/nutrition5k/yolo25 --out models/best_n5k_25.pt --name n5k_25 --work data/nutrition5k/finetune_25
 
 Never touches VFN test or Nutrition5k test. Saves --out; the start weights are left as is.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 VFN = REPO.parent / "yolo_dataset"
 N5K = REPO / "data" / "nutrition5k" / "yolo"
 WORK = REPO / "data" / "nutrition5k" / "finetune"

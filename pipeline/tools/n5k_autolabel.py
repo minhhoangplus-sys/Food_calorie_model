@@ -1,6 +1,6 @@
 """Draft YOLO boxes for the Nutrition5k plates with OWLv2, prompted only with the foods each plate really has.
 
-    python pipeline/n5k_autolabel.py [--thr 0.15] [--sheet]
+    python pipeline/tools/n5k_autolabel.py [--thr 0.15] [--sheet]
 
 Writes data/nutrition5k/yolo/{train,test}/{images,labels} (YOLO format, our 28 class ids)
 and data/nutrition5k/yolo/drafts.json (for the review page). Test boxes are drafts: a person must check them.
@@ -17,10 +17,12 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from n5k_data import class_grams, parse_dish_line  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "data" / "nutrition5k"
 OUT = DATA / "yolo"
 MODEL_ID = "google/owlv2-base-patch16-ensemble"

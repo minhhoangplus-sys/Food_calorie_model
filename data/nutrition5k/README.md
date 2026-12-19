@@ -12,8 +12,8 @@ We keep only plates from the official depth split where **≥ 90% of the plate's
 Run from `Food_calorie_model/`:
 
 ```bash
-python pipeline/n5k_download.py        # downloads the 319 plates (rgb.png + depth_raw.png) from Google's public bucket
-python pipeline/n5k_build_images.py    # copies each plate photo into yolo/{train,test}/images (labels untouched)
+python pipeline/tools/n5k_download.py        # downloads the 319 plates (rgb.png + depth_raw.png) from Google's public bucket
+python pipeline/tools/n5k_build_images.py    # copies each plate photo into yolo/{train,test}/images (labels untouched)
 ```
 
 Afterwards `yolo/train` and `yolo/test` are ready-to-use YOLO folders (28 class ids, same order as `yolo_dataset/data.yaml`).
@@ -29,12 +29,12 @@ Afterwards `yolo/train` and `yolo/test` are ready-to-use YOLO folders (28 class 
 | `yolo/test/labels/` | boxes for 49 test plates, **corrected by hand by our team** (2026-12-02) |
 | `yolo/drafts.json` | OWLv2's draft boxes for all 319 plates (input of the review page) |
 | `yolo/review_test.html` | the page used to review/correct the test boxes |
-| `yolo/n5k_test_reviewed.json` | the team's exported corrections; `pipeline/n5k_apply_review.py` turns it into `yolo/test/labels/` |
+| `yolo/n5k_test_reviewed.json` | the team's exported corrections; `pipeline/tools/n5k_apply_review.py` turns it into `yolo/test/labels/` |
 | `yolo/test/REVIEWED` | marker: every test plate was reviewed |
 | `yolo/review_train_fix.html` | the page used to fix the 26 incomplete train plates |
 | `yolo/n5k_train_fix_reviewed.json` | the team's exported train fixes (26 plates, 61 boxes, 28-class names) |
 
-Ingredient name → our class mapping: `INGR_TO_CLASS` in `pipeline/n5k_data.py`
+Ingredient name → our class mapping: `INGR_TO_CLASS` in `pipeline/tools/n5k_data.py`
 (e.g. "grilled chicken" → chicken_breast, "beef" → steak, "potatoes" → baked_potato).
 
 ## Train label fix (2026-12-11)

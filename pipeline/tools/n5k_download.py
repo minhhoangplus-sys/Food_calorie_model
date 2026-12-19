@@ -1,6 +1,6 @@
 """Download the Nutrition5k overhead dishes that are >=90% (by mass) our 28 classes.
 
-    python pipeline/n5k_download.py [--min-frac 0.9]
+    python pipeline/tools/n5k_download.py [--min-frac 0.9]
 
 Writes data/nutrition5k/{metadata,dish_ids,dishes/<id>/rgb.png+depth_raw.png,selected.csv}.
 Re-running skips files that already exist.
@@ -14,11 +14,13 @@ import sys
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from n5k_data import mapped_fraction, parse_dish_line  # noqa: E402
 
 BASE = "https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/"
-OUT = Path(__file__).resolve().parent.parent / "data" / "nutrition5k"
+OUT = Path(__file__).resolve().parents[2] / "data" / "nutrition5k"
 
 
 def fetch(rel: str, dest: Path) -> Path:

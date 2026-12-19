@@ -1,6 +1,6 @@
 """Score detectors on the SAME 536 VFN val images (11 val/test duplicates dropped), 28- and 25-class models.
 
-    python pipeline/eval_vfn_val_536.py
+    python pipeline/eval/eval_vfn_val_536.py
 
 28-class models use the original 28-class labels of those 536 images (image list file); 25-class models use
 ../yolo_dataset_25. Only VFN val is read; VFN test is never touched. Writes reports/phase1_vfn_val536.md.
@@ -14,10 +14,12 @@ from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from build_dataset_25 import VFN_DST, VFN_SRC, val_list_28c  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / "data" / "nutrition5k" / "finetune_25"
 MODELS = [  # (weights, classes)
     ("best.pt", 28), ("best_n5k.pt", 28), ("best_v1_25class.pt", 25), ("best_n5k_25.pt", 25),

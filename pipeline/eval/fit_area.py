@@ -5,7 +5,7 @@
 
 Only plates where YOLO boxed every true food are used, so a missed food doesn't pull a value down.
 
-    python pipeline/fit_area.py --csv reports/step5_n5k_dishes_area25clean_pre.csv [--min-n 8] [--config pipeline/pipeline_config_25_clean.yaml]
+    python pipeline/eval/fit_area.py --csv reports/step5_n5k_dishes_area25clean_pre.csv [--min-n 8] [--config pipeline/configs/pipeline_config_25_clean.yaml]
 
 The nutrition table and the output file come from the config (default pipeline_config.yaml = 25 classes).
 """
@@ -19,7 +19,9 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from area_mass import fit_area_calibration  # noqa: E402
 from config_utils import load_config, paths_from_config  # noqa: E402
 from eval_nutrition5k import det_recall, unpack  # noqa: E402
@@ -27,7 +29,7 @@ from n5k_data import N5K_FOV_DEG  # noqa: E402
 from nutrition import NutritionTable  # noqa: E402
 from volume_estimator import focal_px  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 
 
 def pairs_from_rows(rows: list[dict]) -> tuple[list[tuple[str, float, float]], list[float]]:

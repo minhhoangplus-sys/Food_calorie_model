@@ -5,7 +5,9 @@ from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 
 from camera_lens import focal_px_from_35mm, focal_px_long_side, lens_for_image, read_lens_mm_35  # noqa: E402
 from volume_estimator import focal_px  # noqa: E402

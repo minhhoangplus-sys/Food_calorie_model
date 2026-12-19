@@ -11,7 +11,7 @@ models:
 
 data:
   nutrition_table: "models/v1_25class/nutrition_density_table.json"   # v2.0.0 nested table with variants
-  # Per-food factor fitted on Nutrition5k TRAIN plates with true depth (pipeline/calibrate_density.py).
+  # Per-food factor fitted on Nutrition5k TRAIN plates with true depth (pipeline/eval/calibrate_density.py).
   # Corrects foods whose top-down shape hides air (broccoli florets). null -> no correction.
   density_calibration: "data/density_calibration_25.json"
 
@@ -19,7 +19,7 @@ mass:
   # "area"  : grams = mask area (cm2) x grams-per-cm2 (Nutrition5k test: 15% median error with a known camera distance)
   # "volume": grams = depth volume x density (Nutrition5k test: 84% median error with Depth Anything)
   method: "area"
-  area_calibration: "data/area_calibration_25_clean.json"   # written by pipeline/fit_area.py from Nutrition5k TRAIN plates
+  area_calibration: "data/area_calibration_25_clean.json"   # written by pipeline/eval/fit_area.py from Nutrition5k TRAIN plates
   gentle_fallback: true    # true -> empty duplicate boxes count 0 g, small measured pieces keep their grams (Phase 2)
 
 detection:

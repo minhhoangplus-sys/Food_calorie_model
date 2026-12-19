@@ -1,6 +1,6 @@
 """Build the 25-class datasets from the frozen 28-class ones (labels remapped, images hard-linked).
 
-    python pipeline/build_dataset_25.py            # -> ../yolo_dataset_25/ and data/nutrition5k/yolo25/
+    python pipeline/tools/build_dataset_25.py            # -> ../yolo_dataset_25/ and data/nutrition5k/yolo25/
 
 Never modifies the sources. VFN test labels are remapped (so the folder is complete) but nothing here scores them.
 The 11 val images that duplicate test images (found by the teammate's leak check) are dropped from val.
@@ -15,10 +15,12 @@ from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from remap_25 import DEFAULT_MAPPING_CSV, Mapping, load_mapping, remap_label_text  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 VFN_SRC = REPO.parent / "yolo_dataset"
 VFN_DST = REPO.parent / "yolo_dataset_25"
 N5K_SRC = REPO / "data" / "nutrition5k" / "yolo"

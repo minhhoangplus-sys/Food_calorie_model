@@ -1,7 +1,7 @@
 """End-to-end latency of the full app (YOLO + MobileSAM + Depth Anything + mass), per stage.
 
-    CUDA_VISIBLE_DEVICES="" python pipeline/benchmark_latency.py [--config ...] [--n 20] [--warmup 2]   # CPU
-    python pipeline/benchmark_latency.py ...                                                           # GPU
+    CUDA_VISIBLE_DEVICES="" python pipeline/eval/benchmark_latency.py [--config ...] [--n 20] [--warmup 2]   # CPU
+    python pipeline/eval/benchmark_latency.py ...                                                           # GPU
 
 Uses Nutrition5k TRAIN images only (never test). Reads the `timings_ms` that predict() returns.
 """
@@ -17,9 +17,11 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 STAGES = ["yolo_ms", "sam_ms", "depth_ms", "volume_ms", "total_ms"]
 
 

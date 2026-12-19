@@ -1,13 +1,13 @@
 # Phase 1: Step 5 pipeline switched to the 25-class YOLO (2026-12-09)
 
 Everything below was produced by code in `pipeline/`; logs are in `logs_phase1/`. The 28-class setup still works:
-`pipeline/pipeline_config_28.yaml` (and `--config pipeline/pipeline_config_28.yaml` on predict / eval / fit scripts).
+`pipeline/configs/pipeline_config_28.yaml` (and `--config pipeline/configs/pipeline_config_28.yaml` on predict / eval / fit scripts).
 `pipeline/pipeline_config.yaml` is now the 25-class config.
 
 ## 1. What changed (files)
 
-New: `pipeline/pipeline_config_28.yaml`, `pipeline/remap_25.py`, `pipeline/config_utils.py`, `pipeline/build_dataset_25.py`,
-`pipeline/eval_vfn_val_536.py`, `pipeline/benchmark_latency.py`, `models/best_n5k_25.pt`, `models/model_meta_25.json`,
+New: `pipeline/configs/pipeline_config_28.yaml`, `pipeline/tools/remap_25.py`, `pipeline/config_utils.py`, `pipeline/tools/build_dataset_25.py`,
+`pipeline/eval/eval_vfn_val_536.py`, `pipeline/eval/benchmark_latency.py`, `models/best_n5k_25.pt`, `models/model_meta_25.json`,
 `data/area_calibration_25.json`, `data/density_calibration_25.json`, `../yolo_dataset_25/`, `data/nutrition5k/yolo25/`,
 tests `test_remap_25.py`, `test_nutrition.py`, `test_predict_variants.py`, `test_build_dataset_25.py`, `test_finetune_lists.py`,
 `test_config_utils.py`, `test_benchmark_latency.py` (+1 test in `test_n5k_data.py`).

@@ -56,16 +56,17 @@ App default settings (`pipeline/pipeline_config.yaml`): `best_n5k_25_clean.pt`, 
 | `Data_Preprocessing/` | Step 1–2 notebook: VFN audit, duplicate check, YOLO conversion |
 | `Modeling/` | Step 4: `train_yolo.py`, `benchmark_val.py`, `config.yaml` (training settings) |
 | `pipeline/predict.py` | **The app**: `predict_meal(image_path)` → JSON |
-| `pipeline/segmenter.py`, `depth_estimator.py`, `area_mass.py`, `nutrition.py` | ② outline, ③ distance and grams, ④ kcal |
-| `pipeline/volume_estimator.py` | old 3D volume method (kept as an option, `--method volume`) |
-| `pipeline/pipeline_config.yaml` | app settings (best setup). Others: `_25_clean` / `_25_clean_agn` (Phase 1-2 comparisons), `_28` (old 28 classes) |
-| `pipeline/eval_*.py`, `fit_area.py`, `calibrate_density.py`, `finetune_n5k.py` | tools that measure and tune the app on Nutrition5k |
-| `pipeline/remap_25.py`, `build_dataset_25.py` | 28 → 25 classes (chicken_breast+thigh → chicken; steak+pork_chop+meat_loaf → red_meat) |
-| `pipeline/n5k_*.py` | Nutrition5k: download, auto-boxes, review |
+| `pipeline/segmenter.py`, `depth_estimator.py`, `camera_lens.py`, `area_mass.py`, `nutrition.py`, `config_utils.py` | the app's parts: ② outline, ③ lens, distance and grams, ④ kcal, settings reader |
+| `pipeline/volume_estimator.py` | old 3D volume method (kept as an option, `--method volume`) + the plate-level helper |
+| `pipeline/pipeline_config.yaml` | **app settings** (best setup) |
+| `pipeline/configs/` | settings of earlier experiments, used by the reports: `_25_clean` / `_25_clean_agn` / `_25_clean_gentle` (Phase 1–2 comparisons), `_28` (old 28 classes) |
+| `pipeline/tools/` | run-once data tools: Nutrition5k download, images, auto-boxes, review (`n5k_*.py`); 28 → 25 classes (`remap_25.py`, `build_dataset_25.py`) |
+| `pipeline/eval/` | training, fitting and scoring tools: `finetune_n5k.py`, `fit_area.py`, `calibrate_density.py`, `eval_*.py`, `benchmark_latency.py` |
 | `pipeline/tests/` | unit tests |
 | `data/` | nutrition tables, learned grams-per-cm² (`area_calibration*.json`), `nutrition5k/` labels + README |
 | `models/` | small metadata only; model weights (`*.pt`) are **not in git** (see Setup) |
-| `reports/` | current results (13 files) |
+| `reports/` | current results; `reports/phase3/` = Phase 3 result tables |
+| `experiments/phase3/` | one-off Phase 3 test scripts |
 | `docs/guides/` | visual guides for teammates (open the `.html` files in a browser) |
 
 ## Setup
@@ -79,12 +80,12 @@ Not in git (too big), put them next to the repo / in `models/`:
 
 | File | Where from |
 |---|---|
-| `../yolo_dataset/` (VFN, YOLO format) | built from the raw VFN download by the `Data_Preprocessing` notebook; `../yolo_dataset_25/` by `pipeline/build_dataset_25.py` |
+| `../yolo_dataset/` (VFN, YOLO format) | built from the raw VFN download by the `Data_Preprocessing` notebook; `../yolo_dataset_25/` by `pipeline/tools/build_dataset_25.py` |
 | `models/best_v1_25class.pt` | GitHub Release `v1.0` of this repo |
 | `models/best_n5k_25_clean.pt` | **GitHub Release `v1.1`** of this repo (the app default). SHA256 `b30b47712f5c3010b68c6451e8f48dc1a89f485aa469ae8d8cc2f0a26cd8f6e6` |
 | `models/mobile_sam.pt` | Ultralytics assets (MobileSAM) |
 | Depth Anything V2 | downloaded automatically from Hugging Face on first run |
-| Nutrition5k photos | `python pipeline/n5k_download.py` then `n5k_build_images.py` (see `data/nutrition5k/README.md`) |
+| Nutrition5k photos | `python pipeline/tools/n5k_download.py` then `n5k_build_images.py` (see `data/nutrition5k/README.md`) |
 
 ## Run
 
@@ -96,9 +97,9 @@ Re-measure on Nutrition5k (fit on train plates only, then score):
 
 ```bash
 C=pipeline/pipeline_config.yaml
-python pipeline/eval_nutrition5k.py --config $C --tag _area25clean_pre --no-summary
-python pipeline/fit_area.py --csv reports/step5_n5k_dishes_area25clean_pre.csv --config $C
-python pipeline/eval_nutrition5k.py --config $C --tag _area25clean
+python pipeline/eval/eval_nutrition5k.py --config $C --tag _area25clean_pre --no-summary
+python pipeline/eval/fit_area.py --csv reports/step5_n5k_dishes_area25clean_pre.csv --config $C
+python pipeline/eval/eval_nutrition5k.py --config $C --tag _area25clean
 ```
 
 ## Rules we follow

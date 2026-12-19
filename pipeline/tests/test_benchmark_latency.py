@@ -2,7 +2,9 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 
 from benchmark_latency import timing_stats  # noqa: E402
 

@@ -1,7 +1,7 @@
 """Rebuild the Nutrition5k YOLO image folders from the downloaded dishes (no labelling, no model).
 
-    python pipeline/n5k_download.py        # 1. fetch the 319 plates (~173 MB) from Google's public bucket
-    python pipeline/n5k_build_images.py    # 2. copy each labelled plate's rgb.png into yolo/{train,test}/images
+    python pipeline/tools/n5k_download.py        # 1. fetch the 319 plates (~173 MB) from Google's public bucket
+    python pipeline/tools/n5k_build_images.py    # 2. copy each labelled plate's rgb.png into yolo/{train,test}/images
 
 The box labels in data/nutrition5k/yolo/{train,test}/labels come from git (train: OWLv2 auto-boxes,
 test: team hand-corrected). This script never writes labels, so they stay exactly as committed.
@@ -13,7 +13,7 @@ import argparse
 import shutil
 from pathlib import Path
 
-N5K = Path(__file__).resolve().parent.parent / "data" / "nutrition5k"
+N5K = Path(__file__).resolve().parents[2] / "data" / "nutrition5k"
 
 
 def build_images(root: Path = N5K) -> tuple[int, list[str]]:
@@ -43,7 +43,7 @@ def main() -> None:
     copied, missing = build_images(a.root)
     print(f"copied {copied} images; missing dishes: {len(missing)}")
     if missing:
-        print("run pipeline/n5k_download.py first; missing e.g.", missing[:5])
+        print("run pipeline/tools/n5k_download.py first; missing e.g.", missing[:5])
 
 
 if __name__ == "__main__":

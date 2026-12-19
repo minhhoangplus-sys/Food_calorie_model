@@ -3,7 +3,7 @@
 These made the numbers in `reports/phase3_real_photos.md`. Outputs are in `reports/phase3/`. They are not part of
 the app and not covered by `pipeline/tests`. Paths are absolute to the author's machine — edit them before running.
 Data they need is NOT in git: friend photos (`real_photo_index /`, private), `data/simplefood45/`, `data/fpb/`,
-Nutrition5k (`pipeline/n5k_download.py`).
+Nutrition5k (`pipeline/tools/n5k_download.py`).
 
 | Script | What | Output |
 |---|---|---|

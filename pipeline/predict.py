@@ -9,7 +9,7 @@ Pipeline per photo:
     -> size check -> kcal, portion from the nutrition table -> fallback to the standard serving if implausible.
 
 CLI:
-    python pipeline/predict.py --image path/to/photo.jpg [--conf 0.25] [--no-sam] [--config pipeline/pipeline_config_28.yaml]
+    python pipeline/predict.py --image path/to/photo.jpg [--conf 0.25] [--no-sam] [--config pipeline/configs/pipeline_config_28.yaml]
 """
 
 from __future__ import annotations
@@ -195,7 +195,7 @@ class MealPredictor:
         conf = self.default_conf if conf_threshold is None else float(conf_threshold)
         method = method or self.method
         if method == "area" and self.area_model is None:
-            raise FileNotFoundError("mass.method is 'area' but mass.area_calibration is missing; run pipeline/fit_area.py")
+            raise FileNotFoundError("mass.method is 'area' but mass.area_calibration is missing; run pipeline/eval/fit_area.py")
         det_cfg, vol_cfg = self.cfg["detection"], self.cfg["volume"]
         timings: dict[str, float] = {}
 

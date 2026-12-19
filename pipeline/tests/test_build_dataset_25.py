@@ -3,7 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 
 from build_dataset_25 import link_file, remap_split, val_list_28c  # noqa: E402
 from remap_25 import DEFAULT_MAPPING_CSV, load_mapping  # noqa: E402

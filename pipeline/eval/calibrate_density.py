@@ -2,7 +2,7 @@
 
 factor = median(weighed grams / estimated grams). Foods with fewer than --min-n plates get no factor.
 
-    python pipeline/calibrate_density.py --csv reports/step5_n5k_dishes_<tag>.csv [--min-n 8] [--config ...]   # output path comes from the config
+    python pipeline/eval/calibrate_density.py --csv reports/step5_n5k_dishes_<tag>.csv [--min-n 8] [--config ...]   # output path comes from the config
 """
 
 from __future__ import annotations
@@ -15,10 +15,12 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from config_utils import load_config, paths_from_config  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 
 
 def fit_factors(pairs: list[tuple[str, float, float]], min_n: int = 8) -> dict[str, dict]:

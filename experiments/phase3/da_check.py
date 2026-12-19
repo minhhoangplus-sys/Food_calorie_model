@@ -13,7 +13,8 @@ import cv2
 import numpy as np
 
 REPO = Path("/home/tuan/code/group project/Food_calorie_model")
-sys.path.insert(0, str(REPO / "pipeline"))
+for _p in ("pipeline", "pipeline/tools", "pipeline/eval"):
+    sys.path.insert(0, str(REPO / _p))
 from predict import MealPredictor, _deduplicate, box_masks, expand_boxes, yolo_kwargs  # noqa: E402
 from volume_estimator import plate_level  # noqa: E402
 

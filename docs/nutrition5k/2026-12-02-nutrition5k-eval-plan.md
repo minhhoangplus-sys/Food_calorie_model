@@ -31,7 +31,7 @@
 ### Task 1: Data module + downloader
 
 **Files:**
-- Create: `pipeline/n5k_data.py`, `pipeline/n5k_download.py`
+- Create: `pipeline/tools/n5k_data.py`, `pipeline/tools/n5k_download.py`
 - Test: `pipeline/tests/test_n5k_data.py`
 - Modify: `.gitignore` (add `data/nutrition5k/`)
 
@@ -44,7 +44,7 @@
   - `mapped_fraction(d: Dish) -> float`
   - `load_depth_cm(path) -> np.ndarray` float32 cm, invalid pixels filled by nearest valid value (scipy `distance_transform_edt` indices)
   - `N5K_FOV_DEG = 69.4`
-  - CLI `python pipeline/n5k_download.py` → `data/nutrition5k/{metadata/*.csv, dish_ids/depth_{train,test}_ids.txt, dishes/<id>/{rgb.png,depth_raw.png}, selected.csv}` where `selected.csv` has `dish_id,split,mapped_fraction`.
+  - CLI `python pipeline/tools/n5k_download.py` → `data/nutrition5k/{metadata/*.csv, dish_ids/depth_{train,test}_ids.txt, dishes/<id>/{rgb.png,depth_raw.png}, selected.csv}` where `selected.csv` has `dish_id,split,mapped_fraction`.
 
 - [ ] **Step 1: Write failing tests** in `test_n5k_data.py`:
   - `parse_dish_line("dish_1,300,200,1,2,3,ingr_1,white rice,150,195,0,40,4,ingr_2,salt,1,0,0,0,0")` → `dish_id=="dish_1"`, 2 ingredients, `class_grams == {"white_rice": 150.0}`, `mapped_fraction == 0.75`.
@@ -58,7 +58,7 @@
 ### Task 2: Evaluation script
 
 **Files:**
-- Create: `pipeline/eval_nutrition5k.py`
+- Create: `pipeline/eval/eval_nutrition5k.py`
 - Test: `pipeline/tests/test_n5k_eval.py`
 
 **Interfaces:**
@@ -79,7 +79,7 @@
 
 ### Task 3: Run, tune, summarise
 
-- [ ] **Step 1:** Run `python pipeline/eval_nutrition5k.py` (background if > 2 min).
+- [ ] **Step 1:** Run `python pipeline/eval/eval_nutrition5k.py` (background if > 2 min).
 - [ ] **Step 2:** On train rows: pick A minimizing median |pct_err| of `grams_da_A`; fit f scale for true depth as `sqrt(median(grams_truedepth / true_g))` and report the implied FoV.
 - [ ] **Step 3:** On test rows (once): report for true depth, DA + 40 cm, DA + chosen A, and the shipped pipeline: median and mean |pct err| of grams, MAE kcal, recall, fallback rate, DA/true depth ratio median and IQR. Write `step5_n5k_summary.md`.
 - [ ] **Step 4:** Full unit-test suite passes (17 old + new).

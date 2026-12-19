@@ -4,11 +4,11 @@ For each downloaded overhead dish, grams per class are computed three ways:
     truedepth : our volume code fed the RealSense depth (tests mask + formula + density)
     da_A      : Depth Anything rescaled so the plate sits at A cm, A = 30..45
     pipeline  : predict() as shipped, area method (pipeline_*) and old volume method (pipeline_vol_*)
-    area_px   : mask pixels per class, so pipeline/fit_area.py can fit grams-per-cm2 on train plates
+    area_px   : mask pixels per class, so pipeline/eval/fit_area.py can fit grams-per-cm2 on train plates
 The anchor A is chosen on the official train split; the test split is scored once.
 
-    python pipeline/eval_nutrition5k.py            # run + summarise
-    python pipeline/eval_nutrition5k.py --summary  # summarise an existing CSV
+    python pipeline/eval/eval_nutrition5k.py            # run + summarise
+    python pipeline/eval/eval_nutrition5k.py --summary  # summarise an existing CSV
 
 --config picks the setup (default pipeline_config.yaml = 25 classes; pipeline_config_28.yaml = old 28 classes).
 --no-summary skips the report (a first run before the area fit would otherwise print test-plate numbers).
@@ -26,13 +26,15 @@ from typing import Any
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ (app modules) + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 from config_utils import DEFAULT_CONFIG, load_config, paths_from_config  # noqa: E402
 from n5k_data import N5K_FOV_DEG, class_grams, ingredient_map_for, load_depth_cm, parse_dish_line  # noqa: E402
 from nutrition import NutritionTable  # noqa: E402
 from volume_estimator import focal_px, plate_level, volume_cm3  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "data" / "nutrition5k"
 OUT_CSV = REPO / "reports" / "step5_n5k_dishes.csv"
 OUT_MD = REPO / "reports" / "step5_n5k_summary.md"

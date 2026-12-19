@@ -1,4 +1,4 @@
-# Same as pipeline_config.yaml but with the clean-label model and its own area calibration (local experiment).
+# A/B: agnostic NMS ON. Same as pipeline_config.yaml but with the clean-label model and its own area calibration (local experiment).
 # 25-class configuration (teammate's merged classes, Phase 1). The old 28-class setup is pipeline_config_28.yaml.
 # Step 5 configuration: YOLO box + MobileSAM mask + metric depth -> grams (area or volume) -> kcal
 # Paths are relative to Food_calorie_model/. Tune values on train/val images only, never on test.
@@ -12,7 +12,7 @@ models:
 
 data:
   nutrition_table: "models/v1_25class/nutrition_density_table.json"   # v2.0.0 nested table with variants
-  # Per-food factor fitted on Nutrition5k TRAIN plates with true depth (pipeline/calibrate_density.py).
+  # Per-food factor fitted on Nutrition5k TRAIN plates with true depth (pipeline/eval/calibrate_density.py).
   # Corrects foods whose top-down shape hides air (broccoli florets). null -> no correction.
   density_calibration: "data/density_calibration_25.json"
 
@@ -20,13 +20,13 @@ mass:
   # "area"  : grams = mask area (cm2) x grams-per-cm2 (Nutrition5k test: 15% median error with a known camera distance)
   # "volume": grams = depth volume x density (Nutrition5k test: 84% median error with Depth Anything)
   method: "area"
-  area_calibration: "data/area_calibration_25_clean.json"   # written by pipeline/fit_area.py from Nutrition5k TRAIN plates
+  area_calibration: "data/area_calibration_25_clean.json"   # written by pipeline/eval/fit_area.py from Nutrition5k TRAIN plates
   gentle_fallback: false   # true -> empty duplicate boxes count 0 g, small measured pieces keep their grams (Phase 2)
 
 detection:
   conf_threshold: null    # null -> use model_meta (25c: 0.15; 28c: 0.25)
   nms_iou: 0.70           # same as Step 4 predict_iou
-  agnostic_nms: false   # true -> overlapping boxes with different names keep only the most confident
+  agnostic_nms: true    # true -> overlapping boxes with different names keep only the most confident
   imgsz: 640
 
 camera:

@@ -5,7 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_PIPE = Path(__file__).resolve().parents[1]  # pipeline/ + its tools/ and eval/ folders
+for _p in (_PIPE, _PIPE / "tools", _PIPE / "eval"):
+    sys.path.insert(0, str(_p))
 
 from n5k_data import class_grams, load_depth_cm, mapped_fraction, parse_dish_line  # noqa: E402
 

@@ -1,6 +1,6 @@
 """Turn the team's reviewed test boxes (n5k_test_reviewed.json from review_test.html) into YOLO test labels.
 
-    python pipeline/n5k_apply_review.py path/to/n5k_test_reviewed.json
+    python pipeline/tools/n5k_apply_review.py path/to/n5k_test_reviewed.json
 
 Refuses unless every test plate is marked reviewed. Writes data/nutrition5k/yolo/test/labels/*.txt
 and data/nutrition5k/yolo/test/REVIEWED (the detection scorer requires it).
@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 TEST = REPO / "data" / "nutrition5k" / "yolo" / "test"
 
 
