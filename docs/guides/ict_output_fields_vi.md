@@ -7,7 +7,7 @@ Chỉ có thêm các trường mới, và trường `volume_source` có thêm m�
 
 | Trường | Kiểu | Ý nghĩa |
 |---|---|---|
-| `needs_review` | true / false | `true` = nên nhờ người dùng kiểm tra lại số gam của món này |
+| `needs_review` | true / false | `true` = nên nhờ người dùng kiểm tra lại món này (tên món hoặc số gam; xem lý do trong `review_reasons`) |
 
 ## 2. Trường mới cho cả bữa ăn (cấp ngoài cùng)
 
@@ -33,6 +33,7 @@ Chỉ có thêm các trường mới, và trường `volume_source` có thêm m�
 | Phần ăn quá lớn (trên 5 lần khẩu phần chuẩn) → hạ xuống mức **Lớn** (1.5 lần khẩu phần chuẩn) | `volume_source = "fallback"` |
 | Món **chưa có dữ liệu cân** (gam/cm² là ước đoán, `g_per_cm2_source = "thickness"`) | `cheese_burger`, `french_fries`, `pasta`, ... (16 món) |
 | Khoảng cách camera lạ (gần hơn 18 cm hoặc xa hơn 75 cm) | **mọi món** đều bị gắn cờ |
+| **Mô hình không chắc tên món** (độ tin cậy `confidence` dưới 0.6, thêm 2026-12-19) → nhờ người dùng **xác nhận tên món** | `"carrot: low confidence 0.30 (< 0.6), please confirm the food"` |
 
 Món `duplicate` **không bao giờ** bị gắn cờ (nó là 0 g), kể cả khi khoảng cách camera lạ.
 Nếu không đo được khoảng cách camera: mỗi món chỉ nhận **một** khẩu phần chuẩn, các hộp thừa cùng món là `duplicate`.
@@ -44,6 +45,9 @@ chicken_tender, chips, french_fries, fried_egg, fried_rice, hash_brown, mashed_p
 
 - Món có `needs_review = true`: hiện huy hiệu vàng "Vui lòng kiểm tra" và các nút **Nhỏ / Chuẩn / Lớn** hoặc ô nhập gam.
 - Bữa ăn có `needs_review = true`: hiện một dòng nhắc ở trên cùng.
+- Lý do có chữ `low confidence`: hỏi **tên món** trước, ví dụ "Đây có phải là cà rốt không? ✔ / Đổi món".
+  Ngưỡng 0.6 bắt được khoảng 6/10 hộp sai tên món (đo trên 536 ảnh VFN val), nhưng cũng hỏi lại khoảng 14% món đã đúng;
+  khoảng 4/10 hộp sai có độ tin cậy cao nên không bị bắt — người dùng vẫn nên có nút đổi món cho mọi món.
 - `total_calories` đã **không** tính các món `duplicate` (chúng là 0 kcal), nên không cần trừ gì thêm.
 
 ## 6. Độ tin cậy của cờ (đo trên 40 đĩa train Nutrition5k mà mô hình chưa học)
@@ -52,7 +56,29 @@ chicken_tender, chips, french_fries, fried_egg, fried_rice, hash_brown, mashed_p
 - Nhưng cờ chỉ bắt được **3 trên 10** đĩa sai nặng. Lỗi lớn nhất còn lại (đoán sai khoảng cách camera) không nhìn thấy được
   từ một ảnh → Giai đoạn 3 thử đặt **thẻ ngân hàng** cạnh đĩa làm thước đo.
 
-## 7. Ví dụ
+## 7. Ống kính điện thoại (thêm 2026-12-19, Giai đoạn 3)
+
+Ống kính quyết định 1 điểm ảnh bằng bao nhiêu cm, nên ảnh hưởng trực tiếp tới số gam.
+Module lấy ống kính theo thứ tự:
+
+| Thứ tự | Nguồn | `focal_source` |
+|---|---|---|
+| 1 | ICT truyền vào: `predict_meal(path, lens_mm_35=27)` (ví dụ màn hình chụp ảnh của app tự đọc được ống kính) | `"given"` |
+| 2 | Thông tin camera có sẵn trong **file ảnh gốc** (tiêu cự quy đổi 35 mm) | `"exif"` |
+| 3 | Không biết: giả định góc nhìn 70° theo **cạnh dài** của ảnh | `"assumed"` |
+
+Trường mới ở cấp ngoài cùng: `focal_source` và `lens_mm_35` (số mm, hoặc `null` nếu không biết). `focal_px` vẫn như cũ.
+
+**Việc ICT cần làm:**
+- Truyền **file ảnh gốc** cho module. Nếu backend thu nhỏ hoặc lưu lại ảnh trước (ví dụ bằng PIL/Pillow), thông tin
+  camera thường bị mất → hãy đọc ống kính trước rồi truyền `lens_mm_35`, hoặc giữ lại file gốc.
+- Thu nhỏ ảnh thì **được**, nhưng **không được cắt (crop)** ảnh.
+- Ảnh gửi qua Messenger/Zalo hoặc ảnh chụp màn hình không còn thông tin camera → module dùng 70° (kém chính xác hơn).
+- Camera trên trình duyệt (web) không cho biết ống kính → cũng dùng 70°.
+
+Trước bản sửa này, ảnh chụp **dọc** bị tính sai góc nhìn (đặt 70° lên cạnh ngắn) nên diện tích lớn gấp ~1.8 lần.
+
+## 8. Ví dụ
 
 ```json
 {

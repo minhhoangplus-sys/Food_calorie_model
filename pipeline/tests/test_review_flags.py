@@ -55,6 +55,48 @@ class TestReviewFlags(unittest.TestCase):
         items, _ = review_flags([it], 36.0, (18.0, 75.0))
         self.assertFalse(items[0]["needs_review"])
 
+    # --- low YOLO confidence -> please confirm the food name (Phase 3, cutoff chosen on VFN val + N5k holdout)
+    def test_low_confidence_flagged(self):
+        it = item(); it["confidence"] = 0.30; it["food_name"] = "carrot"
+        items, meal = review_flags([it], 36.0, (18.0, 75.0), review_conf=0.6)
+        self.assertTrue(items[0]["needs_review"])
+        self.assertTrue(meal["needs_review"])
+        self.assertTrue(any("carrot" in r and "low confidence" in r for r in meal["review_reasons"]))
+
+    def test_high_confidence_not_flagged(self):
+        it = item(); it["confidence"] = 0.93
+        items, meal = review_flags([it], 36.0, (18.0, 75.0), review_conf=0.6)
+        self.assertFalse(items[0]["needs_review"])
+        self.assertFalse(meal["needs_review"])
+
+    def test_confidence_at_cutoff_not_flagged(self):
+        it = item(); it["confidence"] = 0.6
+        items, _ = review_flags([it], 36.0, (18.0, 75.0), review_conf=0.6)
+        self.assertFalse(items[0]["needs_review"])
+
+    def test_only_low_confidence_item_flagged(self):
+        a = item(); a["confidence"] = 0.92
+        b = item(); b["confidence"] = 0.30
+        items, _ = review_flags([a, b], 36.0, (18.0, 75.0), review_conf=0.6)
+        self.assertEqual([i["needs_review"] for i in items], [False, True])
+
+    def test_low_confidence_duplicate_not_flagged(self):
+        d = item("duplicate", "mask too small (0 px), food already counted"); d["confidence"] = 0.2
+        items, meal = review_flags([d], 36.0, (18.0, 75.0), review_conf=0.6)
+        self.assertFalse(items[0]["needs_review"])
+        self.assertFalse(meal["needs_review"])
+
+    def test_low_confidence_off_by_default(self):
+        it = item(); it["confidence"] = 0.2
+        items, _ = review_flags([it], 36.0, (18.0, 75.0))
+        self.assertFalse(items[0]["needs_review"])
+
+    def test_low_confidence_and_fallback_both_reasons(self):
+        it = item("fallback", "mask too small (3 px)"); it["confidence"] = 0.2; it["food_name"] = "pasta"
+        items, meal = review_flags([it], 36.0, (18.0, 75.0), review_conf=0.6)
+        self.assertTrue(items[0]["needs_review"])
+        self.assertEqual(len(meal["review_reasons"]), 2)
+
     def test_no_items(self):
         items, meal = review_flags([], 36.0, (18.0, 75.0))
         self.assertEqual(items, [])

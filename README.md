@@ -111,7 +111,15 @@ python pipeline/eval_nutrition5k.py --config $C --tag _area25clean
 ## Output (what ICT receives)
 
 Per food: `food_name`, `bbox`, `confidence`, `estimated_mass_g`, `kcal`, `volume_source`, `fallback_reason`, `needs_review`, ...
-Per meal: `items`, `total_calories`, `needs_review`, `review_reasons`, `camera_distance_cm`, ...
+Per meal: `items`, `total_calories`, `needs_review`, `review_reasons`, `camera_distance_cm`, `focal_px`, `focal_source`, `lens_mm_35`, ...
+
+**Phone lens (Phase 3 fix, 2026-12-19).** The lens turns pixels into cm. It is taken from, in order:
+`predict_meal(path, lens_mm_35=...)` if the caller knows it (`focal_source: "given"`) → the photo file's
+35 mm-equivalent lens (`"exif"`) → 70° across the **long** side of the photo (`"assumed"`). Before this fix the
+70° went on the width, which is the short side of a portrait photo, so portrait areas came out ~1.8× too big.
+Messenger/Zalo and re-saving a photo remove the lens info, so ICT should pass the **original** file (resizing is
+fine, cropping is not). Real phone check (Redmi 14C, lens read 27 mm; card + 38 cm photo measured 26.6–27.2 mm).
+Nutrition5k train results unchanged (landscape photos, no lens info).
 
 | `volume_source` | Meaning |
 |---|---|
@@ -120,7 +128,10 @@ Per meal: `items`, `total_calories`, `needs_review`, `review_reasons`, `camera_d
 | `duplicate` | an empty extra box of a food already counted: **0 g**, show it hidden or not at all |
 
 `needs_review` = true when a food uses a standard serving, when a very small portion was kept as measured, when its
-grams-per-cm² is a guess (16 foods with no weighed plates), or when the camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
+grams-per-cm² is a guess (16 foods with no weighed plates), when YOLO's confidence for that food is below 0.6
+(`detection.review_conf`; the user should confirm the food name), or when the camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
+The 0.6 cutoff (Phase 3, 2026-12-19) was picked on VFN val 536: it flags 58% of wrong-food boxes and 14% of right ones;
+about 4 in 10 wrong-food boxes are confident (above 0.6) and are not caught.
 Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`.
 
 ## Learning path (read in this order)

@@ -26,10 +26,12 @@ detection:
   conf_threshold: null    # null -> use model_meta (25c: 0.15; 28c: 0.25)
   nms_iou: 0.70           # same as Step 4 predict_iou
   agnostic_nms: true    # true -> overlapping boxes with different names keep only the most confident
+  review_conf: 0.6      # a food YOLO is less sure of than this gets needs_review ("please confirm the food"); null = off
   imgsz: 640
 
 camera:
-  fov_deg: 70             # assumed phone field of view
+  fov_deg: 70             # assumed phone field of view, across the LONG side (used only if the lens is unknown)
+  use_exif_lens: true     # read the phone's lens (35 mm equivalent) from the photo file when it is there
   # Metric depth models trained on rooms put close-up food photos 2-3x too far away.
   # "plate": rescale the depth map so the median plate level equals assumed_plate_cm.
   # "none": trust the depth model's metres as they are.

@@ -28,3 +28,9 @@ AGENTS.md
 data/nutrition5k/yolo25*/
 data/nutrition5k/yolo/train_clean/
 logs_phase1/
+
+# SimpleFood45 (Purdue, CC BY-NC-ND 4.0): photos downloaded from Hugging Face purdueviperlab/SimpleFood45, not redistributed
+data/simplefood45/
+
+# Food Portion Benchmark (ISSAI, CC BY-NC 4.0): downloaded from Hugging Face issai/Food_Portion_Benchmark, not redistributed
+data/fpb/

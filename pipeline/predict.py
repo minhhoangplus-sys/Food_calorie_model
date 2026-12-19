@@ -25,14 +25,16 @@ import yaml
 
 try:  # works both as `python pipeline/predict.py` and as `from pipeline.predict import ...`
     from area_mass import AreaModel, cm_per_px
+    from camera_lens import lens_for_image
     from nutrition import NutritionTable
     from segmenter import box_masks, expand_boxes
-    from volume_estimator import estimate_item, focal_px, plate_level
+    from volume_estimator import estimate_item, plate_level
 except ImportError:  # pragma: no cover
     from .area_mass import AreaModel, cm_per_px
+    from .camera_lens import lens_for_image
     from .nutrition import NutritionTable
     from .segmenter import box_masks, expand_boxes
-    from .volume_estimator import estimate_item, focal_px, plate_level
+    from .volume_estimator import estimate_item, plate_level
 
 PIPELINE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = PIPELINE_DIR.parent
@@ -93,13 +95,15 @@ def decide_masses(names: list[str], px: list[int], grams: list[float], serving: 
     return out
 
 
-def review_flags(items: list[dict[str, Any]], distance_cm: float,
-                 distance_ok: tuple[float, float]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def review_flags(items: list[dict[str, Any]], distance_cm: float, distance_ok: tuple[float, float],
+                 review_conf: float | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Add needs_review to each item and to the meal, so the app can ask the user to check.
 
     An item is flagged when its grams are a standard serving (fallback) or a small portion kept as measured;
     a measured item whose grams-per-cm2 is a guess (g_per_cm2_source "thickness": no weighed plates for that food)
     is flagged too; every item is flagged when the camera distance is outside distance_ok (cm).
+    With review_conf set, an item whose YOLO confidence is below it is flagged so the user confirms the food
+    name (0.6 in the app: on VFN val it catches 58% of wrong-food boxes and flags 14% of right ones).
     Duplicate boxes (0 g) are never flagged."""
     lo, hi = distance_ok
     odd_distance = not (lo <= distance_cm <= hi)
@@ -120,6 +124,10 @@ def review_flags(items: list[dict[str, Any]], distance_cm: float,
         elif it["volume_source"] == "area" and it.get("g_per_cm2_source") == "thickness":
             flag = True
             reasons.append(f"{it.get('food_name', 'food')}: grams per cm2 is a guess (no weighed plates for this food)")
+        conf = it.get("confidence")
+        if review_conf is not None and conf is not None and conf < review_conf:
+            flag = True
+            reasons.append(f"{it.get('food_name', 'food')}: low confidence {conf:.2f} (< {review_conf}), please confirm the food")
         it["needs_review"] = flag
     return items, {"needs_review": bool(odd_distance or any(i["needs_review"] for i in items)), "review_reasons": reasons}
 
@@ -173,8 +181,10 @@ class MealPredictor:
         self.default_conf = float(conf)
 
     def predict(
-        self, image_path: str | Path, conf_threshold: float | None = None, method: str | None = None
+        self, image_path: str | Path, conf_threshold: float | None = None, method: str | None = None,
+        lens_mm_35: float | None = None,
     ) -> dict[str, Any]:
+        """lens_mm_35: the phone's 35 mm-equivalent lens, if the caller knows it (else read from the photo file)."""
         import cv2
 
         t0 = time.perf_counter()
@@ -223,9 +233,13 @@ class MealPredictor:
         # 4. Grams -> kcal for each food
         t = time.perf_counter()
         cam = self.cfg["camera"]
-        f_px = focal_px(w, float(cam["fov_deg"]))
+        lens = lens_for_image(image_path, w, h, float(cam["fov_deg"]), bool(cam.get("use_exif_lens", True)), lens_mm_35)
+        f_px = lens["focal_px"]
+        lens_out = {"focal_source": lens["focal_source"], "lens_mm_35": lens["lens_mm_35"]}
         if method == "area":
-            return self._area_items(boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0)
+            out = self._area_items(boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0)
+            out.update(lens_out)
+            return out
         depth_scale = 1.0
         if cam.get("scale_anchor", "none") == "plate":
             # One scale for the whole photo: median plate level of all foods -> assumed_plate_cm.
@@ -272,6 +286,7 @@ class MealPredictor:
             "total_calories": round(sum(it["kcal"] for it in items), 1),
             "image_size": [w, h],
             "focal_px": round(f_px, 1),
+            **lens_out,
             "depth_scale": round(depth_scale, 3),
             "mass_method": "volume",
             "timings_ms": _round(timings),
@@ -319,7 +334,9 @@ class MealPredictor:
                     **_variant_fields(self.table, name, food["estimated_mass_g"]),
                 }
             )
-        items, review = review_flags(items, distance, tuple(cam.get("review_distance_cm", [18.0, 75.0])))
+        rc = self.cfg["detection"].get("review_conf")
+        items, review = review_flags(items, distance, tuple(cam.get("review_distance_cm", [18.0, 75.0])),
+                                     None if rc is None else float(rc))
         timings["volume_ms"] = (time.perf_counter() - t) * 1000
         timings["total_ms"] = (time.perf_counter() - t0) * 1000
         return {
@@ -353,12 +370,18 @@ def _round(d: dict[str, float]) -> dict[str, float]:
 _PREDICTOR: MealPredictor | None = None
 
 
-def predict_meal(image_path: str | Path, conf_threshold: float | None = None) -> dict[str, Any]:
-    """The handover function for ICT: loads models on first call, then reuses them."""
+def predict_meal(
+    image_path: str | Path, conf_threshold: float | None = None, lens_mm_35: float | None = None
+) -> dict[str, Any]:
+    """The handover function for ICT: loads models on first call, then reuses them.
+
+    lens_mm_35: pass the phone's 35 mm-equivalent lens if you know it (e.g. from your own camera
+    screen). Otherwise it is read from the photo file, so pass the ORIGINAL file, not a re-saved copy.
+    """
     global _PREDICTOR
     if _PREDICTOR is None:
         _PREDICTOR = MealPredictor()
-    return _PREDICTOR.predict(image_path, conf_threshold)
+    return _PREDICTOR.predict(image_path, conf_threshold, lens_mm_35=lens_mm_35)
 
 
 def main() -> None:
@@ -369,11 +392,12 @@ def main() -> None:
     ap.add_argument("--no-sam", action="store_true", help="use whole boxes instead of MobileSAM masks")
     ap.add_argument("--anchor", choices=["plate", "none"], default=None, help="override camera.scale_anchor")
     ap.add_argument("--method", choices=["area", "volume"], default=None, help="override mass.method")
+    ap.add_argument("--lens-mm", type=float, default=None, help="phone lens, 35 mm equivalent (default: read from the photo)")
     args = ap.parse_args()
     predictor = MealPredictor(args.config or DEFAULT_CONFIG, use_sam=False if args.no_sam else None)
     if args.anchor:
         predictor.cfg["camera"]["scale_anchor"] = args.anchor
-    print(json.dumps(predictor.predict(args.image, args.conf, args.method), indent=2))
+    print(json.dumps(predictor.predict(args.image, args.conf, args.method, lens_mm_35=args.lens_mm), indent=2))
 
 
 if __name__ == "__main__":
