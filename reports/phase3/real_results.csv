@@ -1,0 +1,34 @@
+photo,food,true_g,card,card_height_cm,da_plate_cm,da_ratio_true,A0_g,A0_err_pct,A0_kcal,A0_flag,A1_g,A1_err_pct,A1_kcal,A1_flag,C_g,C_err_pct,C_kcal,C_flag,foods_found,target_found
+broccoli_01.jpg,broccoli,45,measured,30.1,106.8,3.547,90.8,101.8,31.8,0,43.0,-4.4,15.1,0,18.2,-59.6,6.4,0,broccoli:0.93:area:18g,1
+broccoli_02.jpg,broccoli,45,measured,30.1,105.2,3.491,88.5,96.7,31.0,0,41.9,-6.9,14.7,0,18.4,-59.1,6.5,0,broccoli:0.93:area:18g,1
+broccoli_03.jpg,broccoli,45,measured,30.0,100.6,3.351,83.1,84.7,29.1,0,39.4,-12.4,13.8,0,18.8,-58.2,6.6,0,broccoli:0.91:area:19g,1
+broccoli_04.jpg,broccoli,45,measured,30.1,109.8,3.648,93.5,107.8,32.7,0,44.3,-1.6,15.5,0,17.8,-60.4,6.2,0,broccoli:0.93:area:18g,1
+broccoli_05.jpg,broccoli,45,measured,30.0,114.0,3.794,101.9,126.4,35.7,0,48.3,7.3,16.9,0,17.9,-60.2,6.3,0,broccoli:0.93:area:18g,1
+carrot_01.jpg,carrot,50,measured,29.9,99.2,3.32,90.8,81.6,37.2,0,43.0,-14.0,17.6,0,20.9,-58.2,8.6,0,carrot:0.28:area:21g,1
+carrot_02.jpg,carrot,50,measured,30.5,94.6,3.103,125.6,151.2,201.0,1,59.5,19.0,95.2,1,33.1,-33.8,52.9,1,avocado:0.18:area:33g,0
+carrot_03.jpg,carrot,50,measured,30.5,93.9,3.074,117.1,134.2,131.0,1,55.5,11.0,62.1,1,31.4,-37.2,35.1,1,carrot:0.30:area:22g;yeast_bread:0.16:area:10g,1
+carrot_04.jpg,carrot,50,measured,30.3,,,0,-100.0,0.0,1,0,-100.0,0.0,1,0,-100.0,0.0,1,,0
+carrot_05.jpg,carrot,50,measured,30.3,,,0,-100.0,0.0,1,0,-100.0,0.0,1,0,-100.0,0.0,1,,0
+carrot_broccoli_01.jpg,carrot_broccoli,70,measured,30.3,100.8,3.324,171.8,145.4,328.3,0,81.4,16.3,155.6,1,39.4,-43.7,75.4,1,broccoli:0.78:area:6g;red_meat:0.50:area:34g,0
+carrot_broccoli_02.jpg,carrot_broccoli,70,measured,30.1,101.0,3.359,177.6,153.7,339.4,1,84.1,20.1,160.9,1,39.8,-43.1,76.1,1,broccoli:0.69:area:6g;red_meat:0.56:area:34g;red_meat:0.25:area:0g,0
+carrot_broccoli_03.jpg,carrot_broccoli,70,measured,30.4,114.0,3.747,138.4,97.7,54.9,0,65.6,-6.3,25.9,1,25.0,-64.3,9.9,1,carrot:0.78:area:19g;broccoli:0.78:area:6g,1
+carrot_broccoli_04.jpg,carrot_broccoli,70,measured,30.1,103.1,3.422,114.6,63.7,45.4,0,54.3,-22.4,21.5,1,24.8,-64.6,9.9,1,carrot:0.85:area:19g;broccoli:0.36:area:6g,1
+carrot_broccoli_05.jpg,carrot_broccoli,70,measured,30.3,102.4,3.377,177.9,154.1,339.9,0,84.3,20.4,161.0,1,39.4,-43.7,75.4,1,broccoli:0.79:area:6g;red_meat:0.34:area:34g,0
+french_fries_01.jpg,french_fries,65,measured,32.2,96.2,2.985,107.3,65.1,334.8,1,50.8,-21.8,158.6,1,30.5,-53.1,95.2,1,french_fries:0.76:area:30g,1
+french_fries_02.jpg,french_fries,65,median of others,30.3,95.7,3.163,113.8,75.1,355.0,1,53.9,-17.1,168.2,1,28.8,-55.7,90.0,1,french_fries:0.77:area:29g,1
+french_fries_03.jpg,french_fries,65,median of others,30.3,92.7,3.064,143.4,120.6,226.6,1,68.0,4.6,107.4,1,38.7,-40.5,61.2,1,pasta:0.52:area:39g,0
+fried_egg_01.jpg,fried_egg,35,measured,30.3,79.8,2.638,130.2,272.0,253.4,1,61.7,76.3,120.0,1,47.4,35.4,92.2,1,fried_egg:0.34:area:46g;white_rice:0.26:area:1g,1
+fried_egg_02.jpg,fried_egg,35,measured,30.6,91.6,2.99,153.6,338.9,301.1,1,72.8,108.0,142.7,1,43.5,24.3,85.3,1,fried_egg:0.29:area:44g,1
+fried_egg_03.jpg,fried_egg,35,measured,30.6,85.3,2.788,140.3,300.9,274.9,1,66.5,90.0,130.3,1,45.8,30.9,89.7,1,fried_egg:0.25:area:46g,1
+fried_egg_04.jpg,fried_egg,35,measured,30.2,83.2,2.753,132.2,277.7,259.1,1,62.6,78.9,122.8,1,44.0,25.7,86.3,1,fried_egg:0.43:area:44g,1
+fried_egg_05.jpg,fried_egg,35,measured,30.6,86.0,2.806,140.1,300.3,274.6,1,66.4,89.7,130.1,1,45.1,28.9,88.4,1,fried_egg:0.44:area:45g,1
+pizza_01.jpg,pizza,125,measured,30.1,119.3,3.967,438.5,250.8,1166.3,0,207.8,66.2,552.6,0,70.5,-43.6,187.6,0,pizza:0.90:area:70g,1
+pizza_02.jpg,pizza,125,measured,30.2,114.0,3.779,401.8,221.4,1068.8,0,190.4,52.3,506.4,0,71.3,-43.0,189.8,0,pizza:0.89:area:71g,1
+pizza_03.jpg,pizza,125,measured,30.2,121.6,4.023,160.5,28.4,426.9,1,334.3,167.4,889.1,0,110.4,-11.7,293.7,0,pizza:0.89:area:110g,1
+pizza_04.jpg,pizza,125,measured,30.1,,,0,-100.0,0.0,1,0,-100.0,0.0,1,0,-100.0,0.0,1,,0
+white_rice_01.jpg,white_rice,95,measured,30.2,97.3,3.221,138.8,46.1,180.4,0,65.8,-30.7,85.5,0,33.8,-64.4,44.0,0,white_rice:0.91:area:34g,1
+white_rice_03.jpg,white_rice,95,measured,30.5,93.9,3.079,130.3,37.2,169.4,0,61.7,-35.1,80.3,0,34.9,-63.3,45.4,0,white_rice:0.91:area:35g,1
+white_rice_04.jpg,white_rice,95,measured,30.6,89.7,2.935,119.5,25.8,155.4,0,56.6,-40.4,73.6,0,35.1,-63.1,45.6,0,white_rice:0.92:area:35g,1
+white_rice_05.jpg,white_rice,95,measured,30.6,88.8,2.902,116.3,22.4,151.1,0,55.1,-42.0,71.6,0,35.1,-63.1,45.6,0,white_rice:0.93:area:35g,1
+white_rice_07.jpg,white_rice,95,measured,29.9,92.5,3.093,129.2,36.0,168.0,0,61.2,-35.6,79.6,0,34.2,-64.0,44.5,0,white_rice:0.92:area:34g,1
+white_rice_08.jpg,white_rice,95,measured,30.3,95.5,3.153,134.5,41.6,174.8,0,63.7,-32.9,82.8,0,34.3,-63.9,44.5,0,white_rice:0.89:area:34g,1

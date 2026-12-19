@@ -11,7 +11,7 @@ photo ─► ① YOLO11n: find foods (25 classes) ─► ② MobileSAM: exact ou
 Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far the camera is from the plate
 (÷ 2.31, its usual over-estimate on close-up food), and `cm per pixel = distance / focal length`.
 
-## Where we are (2026-12-14)
+## Where we are (2026-12-19)
 
 | Part | Status |
 |---|---|
@@ -21,7 +21,7 @@ Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far th
 | Step 5: calorie engine (area method, checked on Nutrition5k weighed plates) | ✅ |
 | Phase 1: 25-class model + overhead fine-tune + clean Nutrition5k labels | ✅ (`reports/phase1_25class_report.md`) |
 | Phase 2: fix outliers (gentler fallback, "needs review" flag) | ✅ (`reports/phase2_gentle_fallback.md`), now the app default |
-| Phase 3: phone-photo test with ICT (10–20 weighed meals) | ⏳ guide ready: `docs/guides/phase3_ict_photo_guide_vi.html` |
+| Phase 3: real phone photos | 🟡 lens fix + low-confidence flag done; **open problems: camera distance and grams per cm²** (`reports/phase3_real_photos.md`, team brief `docs/guides/phase3_van_de_cho_nhom_vi.md`) |
 | Phase 4 / Step 6: one-time final score on VFN test | ⏳ (VFN test still untouched) |
 | Phase 5 / Step 7: handover to ICT (`predict_meal()`, `test_handover.py`) | ⏳ |
 
