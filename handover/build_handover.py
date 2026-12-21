@@ -69,7 +69,8 @@ def build(out_dir: Path) -> Path:
     for dst, src in manifest(REPO):
         (pkg / dst).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, pkg / dst)
-    dirty = " (with uncommitted changes)" if _git("status", "--porcelain", "--", "pipeline", "handover", "data", "models") else ""
+    shipped = [str(src.relative_to(REPO)) for _, src in manifest(REPO)]
+    dirty = " (with uncommitted changes)" if _git("status", "--porcelain", "--", *shipped) else ""
     lines = [f"Food calorie module, built {dt.date.today().isoformat()} from git commit {_git('rev-parse', '--short', 'HEAD')}{dirty}",
              "", "SHA-256 of the model and data files:"]
     lines += [f"  {_sha256(pkg / f)}  {f}" for f in RUNTIME_FILES if not f.endswith(".py")]
