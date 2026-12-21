@@ -25,7 +25,8 @@ off depending on phone and scene (`reports/phase3_real_photos.md`).
 | Phase 1: 25-class model + overhead fine-tune + clean Nutrition5k labels | ✅ (`reports/phase1_25class_report.md`) |
 | Phase 2: fix outliers (gentler fallback, "needs review" flag) | ✅ (`reports/phase2_gentle_fallback.md`), now the app default |
 | Phase 3: real phone photos | ✅ lens fix, low-confidence flag, Nutrition5k lens fix (grams per cm² were 1.78× too low), **app default now fixed 30 cm** (`reports/phase3_real_photos.md`, team brief `docs/guides/phase3_van_de_cho_nhom_vi.md`) |
-| Phase 4 / Step 6: one-time final score on VFN test | ⏳ (VFN test still untouched) |
+| Phase 4: one-time final score on the 49 Nutrition5k test plates | ✅ (`reports/phase4_final_n5k.md`) |
+| Step 6: one-time final score on VFN test | ⏳ (VFN test still untouched) |
 | Phase 5 / Step 7: handover to ICT (`predict_meal()`, `test_handover.py`) | ⏳ |
 
 ## Current results
@@ -33,15 +34,15 @@ off depending on phone and scene (`reports/phase3_real_photos.md`).
 | | Score | Data |
 |---|---|---|
 | Food detection, mAP50-95 | **0.793** (Nutrition5k test) · **0.501** (VFN val) | 49 overhead plates · 536 VFN photos |
-| Grams, median error per plate | **31%** (20% if the true camera distance were known) | 49 Nutrition5k test plates, weighed grams (old Depth Anything setup, before Phase 2; re-scored once in Phase 4) |
+| Grams, median error per plate | **19%** (61% of plates within ±25%; 18% with each plate's true distance) | 49 Nutrition5k test plates, weighed grams, lab camera on a stand (fixed 35.8 cm), scored once in Phase 4 |
 | Grams on phone photos, median error | **36%** (signed −26%; 27% of photos within ±25%) | 33 photos of 7 weighed portions, 1 phone (Redmi 14C), 1 plate; app default (fixed 30 cm) |
-| kcal, mean absolute error | **114 kcal** (true mean 187 kcal per plate) | same |
+| kcal, mean absolute error | **62 kcal** (true mean 187 kcal per plate) | same |
 | Speed per photo | ~1.1 s CPU (MobileSAM 0.7 s) · ~0.1 s GPU | `reports/phase1_latency_*.json` |
 
 Model: `best_n5k_25_clean.pt` (25-class YOLO11n fine-tuned on VFN + Nutrition5k train with hand-fixed labels).
 Details: `reports/n5k_clean_labels_compare.md`. Context: the Nutrition5k paper's RGB-only model is ~26% kcal error.
 
-The test-plate numbers above are from **before Phase 2**. The 49 test plates stay locked until the final score (Phase 4).
+The test-plate numbers above are the Phase 4 final score (app frozen first, scored once). They are lab numbers: on 33 weighed phone photos (1 phone) the same app gave 36% median error, because a hand-held phone's distance varies.
 Phase 2 was measured on train plates only. On the 40 train plates the model never trained on (gentle fallback, agnostic NMS on):
 
 | | Before Phase 2 | After Phase 2 |
