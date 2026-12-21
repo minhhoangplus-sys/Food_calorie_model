@@ -32,7 +32,7 @@ Chỉ có thêm các trường mới, và trường `volume_source` có thêm m�
 | Phần ăn rất nhỏ (dưới 0.1 lần khẩu phần chuẩn), vẫn giữ số đo | 10 g khoai tây |
 | Phần ăn quá lớn (trên 5 lần khẩu phần chuẩn) → hạ xuống mức **Lớn** (1.5 lần khẩu phần chuẩn) | `volume_source = "fallback"` |
 | Món **chưa có dữ liệu cân** (gam/cm² là ước đoán, `g_per_cm2_source = "thickness"`) | `cheese_burger`, `french_fries`, `pasta`, ... (16 món) |
-| Khoảng cách camera lạ (gần hơn 18 cm hoặc xa hơn 75 cm) | **mọi món** đều bị gắn cờ |
+| Khoảng cách camera lạ (gần hơn 18 cm hoặc xa hơn 75 cm) — **chỉ khi dùng Depth Anything**; app mặc định (30 cm cố định) không bao giờ bật cờ này | **mọi món** đều bị gắn cờ |
 | **Mô hình không chắc tên món** (độ tin cậy `confidence` dưới 0.6, thêm 2026-12-19) → nhờ người dùng **xác nhận tên món** | `"carrot: low confidence 0.30 (< 0.6), please confirm the food"` |
 
 Món `duplicate` **không bao giờ** bị gắn cờ (nó là 0 g), kể cả khi khoảng cách camera lạ.
@@ -53,8 +53,8 @@ chicken_tender, chips, french_fries, fried_egg, fried_rice, hash_brown, mashed_p
 ## 6. Độ tin cậy của cờ (đo trên 40 đĩa train Nutrition5k mà mô hình chưa học)
 
 - Đĩa bị gắn cờ sai trung bình **150 kcal**, đĩa không bị gắn cờ sai **50 kcal** → khi cờ bật, thường là đúng cần kiểm tra.
-- Nhưng cờ chỉ bắt được **3 trên 10** đĩa sai nặng. Lỗi lớn nhất còn lại (đoán sai khoảng cách camera) không nhìn thấy được
-  từ một ảnh → Giai đoạn 3 thử đặt **thẻ ngân hàng** cạnh đĩa làm thước đo.
+- Nhưng cờ chỉ bắt được **3 trên 10** đĩa sai nặng. Lỗi lớn nhất còn lại (khoảng cách camera) không nhìn thấy được
+  từ một ảnh → từ 2026-12-21 app **giả định 30 cm** và nhờ ICT hướng dẫn người dùng (xem mục 8).
 
 ## 7. Ống kính điện thoại (thêm 2026-12-19, Giai đoạn 3)
 
@@ -78,7 +78,20 @@ Trường mới ở cấp ngoài cùng: `focal_source` và `lens_mm_35` (số mm
 
 Trước bản sửa này, ảnh chụp **dọc** bị tính sai góc nhìn (đặt 70° lên cạnh ngắn) nên diện tích lớn gấp ~1.8 lần.
 
-## 8. Ví dụ
+## 8. Khoảng cách camera cố định 30 cm (thêm 2026-12-21) — **ICT cần làm**
+
+App **không còn đoán khoảng cách bằng Depth Anything** (trên điện thoại nó sai 2.3–5.5 lần). Thay vào đó module
+giả định điện thoại cách đĩa **30 cm** (`camera.distance_source: fixed`, `camera_distance_cm: 30`).
+Trường `camera_distance_cm` trong kết quả sẽ luôn là `30.0`. Module cũng nhẹ và nhanh hơn (không tải Depth Anything).
+
+**Màn hình chụp ảnh cần hướng dẫn người dùng:**
+- Chữ gợi ý: **"Giữ điện thoại cách đĩa khoảng 30 cm (khoảng một gang tay rưỡi), chụp thẳng từ trên xuống"**.
+- Nên có hình minh họa; nếu làm được thì thêm đèn báo máy đã nằm phẳng (dùng `DeviceOrientationEvent` của trình duyệt).
+- Nếu người dùng cầm ở 25 cm hoặc 35 cm, số gam lệch khoảng ±30% → luôn cho người dùng sửa bằng nút **Nhỏ / Chuẩn / Lớn**.
+
+Kiểm tra trên 33 ảnh thật (7 phần ăn đã cân, 1 điện thoại): sai số gam trung vị **36%**.
+
+## 9. Ví dụ
 
 ```json
 {

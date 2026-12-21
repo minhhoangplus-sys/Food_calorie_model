@@ -19,7 +19,9 @@ mass:
   # "area"  : grams = mask area (cm2) x grams-per-cm2 (Nutrition5k test: 15% median error with a known camera distance)
   # "volume": grams = depth volume x density (Nutrition5k test: 84% median error with Depth Anything)
   method: "area"
-  area_calibration: "data/area_calibration_25_clean.json"   # written by pipeline/eval/fit_area.py from Nutrition5k TRAIN plates
+  area_calibration: "data/area_calibration_25_clean_lensfix.json"   # written by pipeline/eval/fit_area.py from Nutrition5k TRAIN plates
+  # (lensfix = N5k lens 54.9 deg, 2026-12-20; the old data/area_calibration_25_clean.json had g/cm2 1.78x too low and
+  #  only gave sensible grams together with depth_anything, by two errors cancelling)
   gentle_fallback: true    # true -> empty duplicate boxes count 0 g, small measured pieces keep their grams (Phase 2)
 
 detection:
@@ -38,11 +40,13 @@ camera:
   scale_anchor: "plate"   # volume method only
   assumed_plate_cm: 40     # volume method only
   # Area method: how far the camera is from the plate.
-  # "depth_anything": Depth Anything plate distance / da_distance_ratio (from area_calibration)
-  # "fixed": camera_distance_cm (e.g. a stand at a known height)
-  distance_source: "depth_anything"
-  camera_distance_cm: 36
-  review_distance_cm: [18, 75]   # outside this range -> every food gets needs_review (plausible hand-held phone)
+  # "fixed" (app default since 2026-12-21): camera_distance_cm; the camera screen tells the user to hold the phone
+  #     ~30 cm above the plate, pointing straight down. Depth Anything is not loaded.
+  # "depth_anything": Depth Anything plate distance / da_distance_ratio (from area_calibration). Kept as an option:
+  #     on phones its distance is 2.3-5.5x off depending on phone and scene (reports/phase3_real_photos.md).
+  distance_source: "fixed"
+  camera_distance_cm: 30
+  review_distance_cm: [18, 75]   # outside this range -> every food gets needs_review (depth_anything only; a fixed 30 cm never trips it)
 
 volume:
   box_expand: 0.05        # enlarge each box by 5% before giving it to SAM

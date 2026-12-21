@@ -1,10 +1,12 @@
 """Step 5 inference: predict_meal(image_path) -> JSON-ready dict.
 
 Pipeline per photo:
-    YOLO11n boxes + labels -> MobileSAM masks (boxes +5%) -> Depth Anything V2 Metric (full photo)
+    YOLO11n boxes + labels -> MobileSAM masks (boxes +5%)
     -> grams per food, one of two ways (mass.method in pipeline_config.yaml):
-         area   (default): camera distance from Depth Anything's plate distance / its known error ratio
-                           -> cm per pixel -> mask area in cm2 x grams-per-cm2 of that food
+         area   (default): camera distance (camera.distance_source): "fixed" = camera_distance_cm (app default
+                           30 cm, user told to hold the phone ~30 cm above the plate) or "depth_anything" =
+                           Depth Anything plate distance / its known error ratio (Depth Anything is only loaded then)
+                           -> cm per pixel (with the lens from the photo's EXIF) -> mask area in cm2 x grams-per-cm2
          volume (old)    : plate level, heights, volume (only mask pixels) x density
     -> size check -> kcal, portion from the nutrition table -> fallback to the standard serving if implausible.
 
@@ -138,6 +140,11 @@ def _variant_fields(table: NutritionTable, name: str, mass_g: float) -> dict[str
     return {"variants": v} if v else {}
 
 
+def needs_depth(method: str, distance_source: str | None) -> bool:
+    """Depth Anything is only needed for the volume method or for area + depth_anything distance."""
+    return method == "volume" or (distance_source or "depth_anything") == "depth_anything"
+
+
 def _repo_path(p: str) -> Path:
     path = Path(p)
     return path if path.is_absolute() else REPO_ROOT / path
@@ -154,10 +161,8 @@ class MealPredictor:
 
         from ultralytics import YOLO
 
-        from depth_estimator import DepthEstimator  # noqa: WPS433 (lazy: heavy imports)
-
         self.yolo = YOLO(str(_repo_path(m["yolo_weights"])))
-        self.depth = DepthEstimator(m["depth_model"])
+        self._depth = None  # Depth Anything: loaded on first use only (not needed with a fixed distance)
         self.segmenter = None
         if self.use_sam:
             from segmenter import Segmenter
@@ -179,6 +184,15 @@ class MealPredictor:
             meta = json.loads(_repo_path(m["model_meta"]).read_text(encoding="utf-8"))
             conf = meta["recommended_conf_threshold"]
         self.default_conf = float(conf)
+
+    @property
+    def depth(self):
+        """Depth Anything V2 Metric, loaded the first time it is needed."""
+        if self._depth is None:
+            from depth_estimator import DepthEstimator  # noqa: WPS433 (lazy: heavy imports)
+
+            self._depth = DepthEstimator(self.cfg["models"]["depth_model"])
+        return self._depth
 
     def predict(
         self, image_path: str | Path, conf_threshold: float | None = None, method: str | None = None,
@@ -225,14 +239,16 @@ class MealPredictor:
         masks = _deduplicate(masks, scores)
         timings["sam_ms"] = (time.perf_counter() - t) * 1000
 
-        # 3. How far away is every pixel: metric depth on the full photo
-        t = time.perf_counter()
-        depth_cm = self.depth(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB))
-        timings["depth_ms"] = (time.perf_counter() - t) * 1000
+        # 3. How far away is every pixel: metric depth on the full photo (skipped with a fixed camera distance)
+        cam = self.cfg["camera"]
+        depth_cm = None
+        if needs_depth(method, cam.get("distance_source")):
+            t = time.perf_counter()
+            depth_cm = self.depth(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB))
+            timings["depth_ms"] = (time.perf_counter() - t) * 1000
 
         # 4. Grams -> kcal for each food
         t = time.perf_counter()
-        cam = self.cfg["camera"]
         lens = lens_for_image(image_path, w, h, float(cam["fov_deg"]), bool(cam.get("use_exif_lens", True)), lens_mm_35)
         f_px = lens["focal_px"]
         lens_out = {"focal_source": lens["focal_source"], "lens_mm_35": lens["lens_mm_35"]}

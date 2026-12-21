@@ -54,6 +54,7 @@ def main() -> None:
     ap.add_argument("--csv", required=True, help="per-dish CSV from eval_nutrition5k.py, run with the SAME config")
     ap.add_argument("--min-n", type=int, default=8)
     ap.add_argument("--config", default=None, help="pipeline config (default: 25 classes)")
+    ap.add_argument("--out", default=None, help="output JSON (default: area_calibration from the config)")
     a = ap.parse_args()
     paths = paths_from_config(load_config(a.config))
     rows = list(csv.DictReader((REPO / a.csv).open()))
@@ -61,7 +62,7 @@ def main() -> None:
     pairs, ratios = pairs_from_rows(rows)
     cal = fit_area_calibration(pairs, ratios, table, a.min_n)
     cal["fitted_on"] = f"Nutrition5k train, every food boxed: {len(ratios)} plates, {len(pairs)} food portions ({a.csv})"
-    out = paths["area_calibration"]
+    out = REPO / a.out if a.out else paths["area_calibration"]
     out.write_text(json.dumps(cal, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(cal, indent=2), f"\nsaved {out}")
 

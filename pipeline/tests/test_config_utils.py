@@ -14,9 +14,14 @@ class TestConfigUtils(unittest.TestCase):
         cfg = load_config(None)
         p = paths_from_config(cfg)
         self.assertTrue(str(p["nutrition_table"]).endswith("models/v1_25class/nutrition_density_table.json"))
-        self.assertTrue(str(p["area_calibration"]).endswith("data/area_calibration_25_clean.json"))
+        self.assertTrue(str(p["area_calibration"]).endswith("data/area_calibration_25_clean_lensfix.json"))
         self.assertTrue(str(p["density_calibration"]).endswith("data/density_calibration_25.json"))
         self.assertTrue(p["nutrition_table"].is_absolute())
+
+    def test_default_distance_is_fixed_30cm(self):
+        cam = load_config(None)["camera"]
+        self.assertEqual(cam["distance_source"], "fixed")
+        self.assertEqual(float(cam["camera_distance_cm"]), 30.0)
 
     def test_28_config_keeps_old_paths(self):
         p = paths_from_config(load_config(CONFIG_28))

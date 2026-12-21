@@ -8,10 +8,13 @@ photo ─► ① YOLO11n: find foods (25 classes) ─► ② MobileSAM: exact ou
       ─► ③ area (cm²) × grams-per-cm² = grams  ─► ④ grams × kcal/100 g = kcal
 ```
 
-Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far the camera is from the plate
-(÷ 2.31, its usual over-estimate on close-up food), and `cm per pixel = distance / focal length`.
+Step ③ needs the size of one pixel in cm: `cm per pixel = camera distance / focal length`. The focal length comes
+from the photo's EXIF lens; the camera distance is a **fixed 30 cm** (the app's camera screen tells the user to hold
+the phone about 30 cm above the plate, pointing straight down). Depth Anything V2 (distance guessed from the photo)
+is still an option (`camera.distance_source: depth_anything`) but is not used by default: on phones it was 2.3–5.5×
+off depending on phone and scene (`reports/phase3_real_photos.md`).
 
-## Where we are (2026-12-19)
+## Where we are (2026-12-21)
 
 | Part | Status |
 |---|---|
@@ -21,7 +24,7 @@ Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far th
 | Step 5: calorie engine (area method, checked on Nutrition5k weighed plates) | ✅ |
 | Phase 1: 25-class model + overhead fine-tune + clean Nutrition5k labels | ✅ (`reports/phase1_25class_report.md`) |
 | Phase 2: fix outliers (gentler fallback, "needs review" flag) | ✅ (`reports/phase2_gentle_fallback.md`), now the app default |
-| Phase 3: real phone photos | 🟡 lens fix + low-confidence flag done; **open problems: camera distance and grams per cm²** (`reports/phase3_real_photos.md`, team brief `docs/guides/phase3_van_de_cho_nhom_vi.md`) |
+| Phase 3: real phone photos | ✅ lens fix, low-confidence flag, Nutrition5k lens fix (grams per cm² were 1.78× too low), **app default now fixed 30 cm** (`reports/phase3_real_photos.md`, team brief `docs/guides/phase3_van_de_cho_nhom_vi.md`) |
 | Phase 4 / Step 6: one-time final score on VFN test | ⏳ (VFN test still untouched) |
 | Phase 5 / Step 7: handover to ICT (`predict_meal()`, `test_handover.py`) | ⏳ |
 
@@ -30,7 +33,8 @@ Step ③ needs the size of one pixel in cm: Depth Anything V2 guesses how far th
 | | Score | Data |
 |---|---|---|
 | Food detection, mAP50-95 | **0.793** (Nutrition5k test) · **0.501** (VFN val) | 49 overhead plates · 536 VFN photos |
-| Grams, median error per plate | **31%** (20% if the true camera distance were known) | 49 Nutrition5k test plates, weighed grams |
+| Grams, median error per plate | **31%** (20% if the true camera distance were known) | 49 Nutrition5k test plates, weighed grams (old Depth Anything setup, before Phase 2; re-scored once in Phase 4) |
+| Grams on phone photos, median error | **36%** (signed −26%; 27% of photos within ±25%) | 33 photos of 7 weighed portions, 1 phone (Redmi 14C), 1 plate; app default (fixed 30 cm) |
 | kcal, mean absolute error | **114 kcal** (true mean 187 kcal per plate) | same |
 | Speed per photo | ~1.1 s CPU (MobileSAM 0.7 s) · ~0.1 s GPU | `reports/phase1_latency_*.json` |
 
@@ -84,7 +88,7 @@ Not in git (too big), put them next to the repo / in `models/`:
 | `models/best_v1_25class.pt` | GitHub Release `v1.0` of this repo |
 | `models/best_n5k_25_clean.pt` | **GitHub Release `v1.1`** of this repo (the app default). SHA256 `b30b47712f5c3010b68c6451e8f48dc1a89f485aa469ae8d8cc2f0a26cd8f6e6` |
 | `models/mobile_sam.pt` | Ultralytics assets (MobileSAM) |
-| Depth Anything V2 | downloaded automatically from Hugging Face on first run |
+| Depth Anything V2 | only for `--method volume` or `distance_source: depth_anything`: downloaded automatically from Hugging Face on first use |
 | Nutrition5k photos | `python pipeline/tools/n5k_download.py` then `n5k_build_images.py` (see `data/nutrition5k/README.md`) |
 
 ## Run
@@ -130,7 +134,7 @@ Nutrition5k train results unchanged (landscape photos, no lens info).
 
 `needs_review` = true when a food uses a standard serving, when a very small portion was kept as measured, when its
 grams-per-cm² is a guess (16 foods with no weighed plates), when YOLO's confidence for that food is below 0.6
-(`detection.review_conf`; the user should confirm the food name), or when the camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
+(`detection.review_conf`; the user should confirm the food name), or (only with `distance_source: depth_anything`) when the camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
 The 0.6 cutoff (Phase 3, 2026-12-19) was picked on VFN val 536: it flags 58% of wrong-food boxes and 14% of right ones;
 about 4 in 10 wrong-food boxes are confident (above 0.6) and are not caught.
 Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`.
@@ -152,8 +156,9 @@ Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`.
 | Why YOLO11n, not a bigger model? | YOLO11s gained +0.002 mAP but is ~2.3× slower on CPU (`reports/yolo_experiments_summary.md`). |
 | Why 25 classes, not 28? | 18% of errors were look-alike meats with the wrong name; merging them into chicken / red_meat raised VFN val mAP50-95 0.473 → 0.504 (same 536 images). Variants (e.g. steak vs pork chop) are kept for the user to pick. |
 | Why Nutrition5k? | VFN has no grams. Nutrition5k plates were weighed, so grams can be learned (train plates) and checked (test plates). |
-| Biggest remaining error? | Guessing the camera distance from one photo (31% → 20% with the true distance). Phase 2 fixed the second one (standard serving replacing odd measurements); Phase 3 tests a card in the photo as a ruler. |
-| Will it work on phone photos? | Not proven yet: Phase 3 tests 10–20 weighed phone meals. |
+| Biggest remaining error? | The camera distance: one photo can't tell it. We assume 30 cm and tell the user how to hold the phone; if they hold it at 25 or 35 cm, grams are off by about ±30% (area grows with distance²). Users can correct with Small / Standard / Large. |
+| Why a fixed 30 cm and not Depth Anything? | Depth Anything's distance on phones was 2.3–5.5× off and did not follow the real distance. Its 31% on our phone photos only came from two errors cancelling (it also needed the old, wrong grams-per-cm²). Fixed 30 cm: 36%, with every step physically correct. |
+| Will it work on phone photos? | Partly checked: 33 photos of 7 weighed portions on 1 phone: median gram error 36%. Rice and broccoli come out ~30% low, fried egg ~2× too high. |
 
 ---
 

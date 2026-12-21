@@ -72,6 +72,38 @@ home portions are piled; Nutrition5k photos are 640×480, so SAM masks are a bit
 **Problems 1 and 2 must be fixed together**: fixed distance alone → grams ~2× too low; better g/cm² alone with Depth
 Anything → grams ~2× too high.
 
+### 4b. Update 2026-12-20 — main cause found: wrong Nutrition5k lens (fixed)
+
+A teammate's review found that the Nutrition5k lens number was wrong. `N5K_FOV_DEG = 69.4°` is the RealSense
+D435 colour spec for the **16:9** frame. Nutrition5k photos are 640×480 (4:3), a crop of that frame with the sides
+cut off, so the real horizontal FoV is 2·atan(0.75·tan 34.7°) = **54.9°** (f ≈ 616 px instead of 462 px; public
+readings of this camera at 640×480 give 608–617 px). Checked on a Nutrition5k photo: a round bowl measures 263 × 262 px,
+so it is round (a squashed 16:9 frame would give width ÷ height ≈ 0.75).
+Effect: every Nutrition5k area was (616/462)² = **1.78× too big**, so every fitted g/cm² and the default thickness were
+1.78× too small. This was hidden on Nutrition5k because fitting and scoring used the same wrong f.
+
+Fix: `pipeline/tools/n5k_data.py` now has 54.9° (+1 test), g/cm² refit on the **same 249 train plates** →
+`data/area_calibration_25_clean_lensfix.json` (every value ×1.78; default thickness 0.712 → 1.266 cm; old file
+kept). Script `experiments/phase3/lensfix_check.py`.
+
+| Check | Result |
+|---|---|
+| Nutrition5k train, 270 plates, app grams old vs new | same (max difference 0.16%, 0 plates changed > 1%) |
+| Friend photos, true distance (card) | median error 58% → **34%**, signed −58% → −26%, within ±25% 6% → 30% |
+| Friend photos, fixed 30 cm | 58% → **36%**, signed −26%, within ±25% 12% → 27% |
+| Friend photos, Depth Anything (app default) | 31% → **86%**, signed +66% (the old cancelling luck is gone) |
+
+Per food, new g/cm², true distance: pizza +1%, carrot+broccoli 0%, fries −17%, carrot −26%, broccoli −28%,
+rice −35%, **fried egg +128%** (thin food, uses the 1.27 cm default thickness; was +28%). 33 photos, 7 portions,
+1 phone, 1 plate. Not yet checked on FPB. N5k test plates not used.
+
+So most of Problem 2 was this bug. Left: rice and broccoli still ~30% low, fried egg far too high. **Problem 3 is now
+sharper: the new g/cm² must not be used with Depth Anything distance** (86% error); it fits with a fixed or real distance.
+**Decision 2026-12-21:** the app default (`pipeline_config.yaml`) is now `distance_source: fixed`, 30 cm, with the
+lens-fixed g/cm² (`area_calibration_25_clean_lensfix.json`); Depth Anything is no longer loaded unless
+`distance_source: depth_anything` or `--method volume` is used. Friend photos with the new default: median error 36%,
+signed −26%, within ±25% 27% (33 photos). Chosen on these dev photos, before any test-set scoring.
+
 ## 5. Other findings
 
 - Detection on friend photos: right food in 25/33; nothing found on carrot_04, carrot_05, pizza_04; carrot called

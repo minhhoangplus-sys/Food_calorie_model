@@ -48,6 +48,31 @@ và gam/cm² thấp quá (÷2). Đổi điện thoại / đổi cảnh là hết
 Lý do có thể (chưa kiểm chứng): đồ ăn ở Nutrition5k trải mỏng, ở nhà thì vun cao; ảnh Nutrition5k nhỏ (640×480) nên
 viền MobileSAM hơi to → gam/cm² học được bị thấp.
 
+### Cập nhật 2026-12-20 — đã tìm ra nguyên nhân chính và đã sửa
+
+Một bạn trong nhóm phát hiện: **số ống kính của camera Nutrition5k bị sai**. Code dùng góc nhìn 69.4° — đó là
+thông số cho khung **16:9**. Ảnh Nutrition5k là 640×480 (4:3), bị cắt hai bên, nên góc nhìn thật chỉ **~55°**
+(tiêu cự ~616 px chứ không phải 462 px). Kiểm tra lại: cái bát tròn trong ảnh Nutrition5k đo được 263 × 262 px → tròn
+thật, đúng là ảnh bị cắt chứ không bị bóp méo.
+
+Hậu quả: diện tích mọi món trên Nutrition5k bị tính **to gấp 1.78 lần** → gam/cm² học được **nhỏ đi 1.78 lần**.
+Trên Nutrition5k không lộ ra vì lúc học và lúc chấm dùng cùng một số sai.
+
+Đã sửa (học lại trên đúng 249 đĩa train, file mới `data/area_calibration_25_clean_lensfix.json`, file cũ giữ nguyên):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| 270 đĩa train Nutrition5k | gam không đổi (lệch tối đa 0.16%) |
+| 33 ảnh của bạn, khoảng cách thật (thẻ) | sai 58% → **34%** |
+| 33 ảnh, cố định 30 cm | sai 58% → **36%** |
+| 33 ảnh, Depth Anything (app hiện tại) | sai 31% → **86%** (hết may mắn triệt tiêu) |
+
+Còn lại: cơm và bông cải vẫn thấp ~30%, **trứng ốp la cao gấp đôi** (+128%, món mỏng). → Gam/cm² mới **không được
+dùng chung với Depth Anything**; nó hợp với khoảng cách cố định hoặc khoảng cách thật. **Quyết định 2026-12-21:** app mặc định
+chuyển sang **khoảng cách cố định 30 cm** + gam/cm² mới (sai 36% trên 33 ảnh). Depth Anything vẫn giữ làm tùy chọn
+trong config nhưng không chạy nữa. ICT cần thêm hướng dẫn "giữ máy cách đĩa ~30 cm, chụp thẳng từ trên xuống"
+(xem `docs/guides/ict_output_fields_vi.md` mục 8).
+
 ## 4. Các vấn đề khác
 
 1. Cờ "khoảng cách lạ (18–75 cm)" sẽ **vô dụng** nếu dùng khoảng cách cố định → cần cờ khác (ví dụ: điện thoại bị nghiêng).

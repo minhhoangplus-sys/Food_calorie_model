@@ -8,12 +8,18 @@ Raw overhead depth PNG: uint16, 1 m = 10,000 units, 0 = no reading.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
-N5K_FOV_DEG = 69.4  # Intel RealSense colour camera, horizontal
+# Intel RealSense D435 colour camera, horizontal FoV of the 640x480 N5k photos.
+# The 69.4 deg spec is for the 16:9 frame; 640x480 is a 4:3 crop of it (sides cut, vertical kept), so the
+# horizontal FoV shrinks to 2*atan(0.75*tan(34.7 deg)) = 54.9 deg -> f ~ 616 px at 640 wide (forum readings:
+# 608-617 px). Until 2026-12-20 this was 69.4 (f 462 px), which made every N5k area 1.78x too big and every
+# fitted g/cm2 1.78x too small (hidden on N5k because fit and scoring used the same wrong f).
+N5K_FOV_DEG = math.degrees(2 * math.atan(0.75 * math.tan(math.radians(69.4 / 2))))  # 54.88
 
 # Nutrition5k ingredient name -> our YOLO class name (28-class model).
 INGR_TO_CLASS: dict[str, str] = {

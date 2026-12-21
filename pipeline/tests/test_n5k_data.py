@@ -63,3 +63,14 @@ class TestIngredientMap25(unittest.TestCase):
         self.assertEqual(class_grams(d), {"chicken_breast": 100.0, "chicken_thigh": 50.0, "steak": 200.0})
         self.assertEqual(class_grams(d, INGR_TO_CLASS_25), {"chicken": 150.0, "red_meat": 200.0})
         self.assertAlmostEqual(mapped_fraction(d, INGR_TO_CLASS_25), 350 / 400)
+
+
+class TestN5kLens(unittest.TestCase):
+    def test_640x480_focal_is_cropped_not_wide(self):
+        # RealSense D435 colour at 640x480 is a 4:3 crop of the 16:9 sensor: fx ~ 608-617 px (HFOV ~55 deg),
+        # not 462 px (the 69.4 deg 16:9 spec). Checked: round N5k bowls are round (w/h ~1.0, not 0.75).
+        from n5k_data import N5K_FOV_DEG
+        from volume_estimator import focal_px
+
+        self.assertGreater(focal_px(640, N5K_FOV_DEG), 605)
+        self.assertLess(focal_px(640, N5K_FOV_DEG), 625)

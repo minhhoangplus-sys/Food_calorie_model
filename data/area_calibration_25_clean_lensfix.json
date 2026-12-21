@@ -1,0 +1,43 @@
+{
+  "foods": {
+    "bacon": {
+      "g_per_cm2": 0.3399,
+      "n": 42
+    },
+    "baked_potato": {
+      "g_per_cm2": 1.3288,
+      "n": 23
+    },
+    "broccoli": {
+      "g_per_cm2": 0.8483,
+      "n": 36
+    },
+    "carrot": {
+      "g_per_cm2": 0.8768,
+      "n": 51
+    },
+    "chicken": {
+      "g_per_cm2": 1.3164,
+      "n": 19
+    },
+    "green_beans": {
+      "g_per_cm2": 0.6033,
+      "n": 10
+    },
+    "pizza": {
+      "g_per_cm2": 0.8283,
+      "n": 81
+    },
+    "red_meat": {
+      "g_per_cm2": 1.1531,
+      "n": 10
+    },
+    "white_rice": {
+      "g_per_cm2": 0.7679,
+      "n": 16
+    }
+  },
+  "default_thickness_cm": 1.266,
+  "da_distance_ratio": 2.312,
+  "fitted_on": "Nutrition5k train, every food boxed: 249 plates, 299 food portions (reports/step5_n5k_dishes_area25clean_pre.csv)"
+}
