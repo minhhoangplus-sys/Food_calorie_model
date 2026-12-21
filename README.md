@@ -26,14 +26,15 @@ off depending on phone and scene (`reports/phase3_real_photos.md`).
 | Phase 2: fix outliers (gentler fallback, "needs review" flag) | ✅ (`reports/phase2_gentle_fallback.md`), now the app default |
 | Phase 3: real phone photos | ✅ lens fix, low-confidence flag, Nutrition5k lens fix (grams per cm² were 1.78× too low), **app default now fixed 30 cm** (`reports/phase3_real_photos.md`, team brief `docs/guides/phase3_van_de_cho_nhom_vi.md`) |
 | Phase 4: one-time final score on the 49 Nutrition5k test plates | ✅ (`reports/phase4_final_n5k.md`) |
-| Step 6: one-time final score on VFN test | ⏳ (VFN test still untouched) |
+| Step 6: one-time final score on VFN test | ✅ (`reports/step6_final_vfn.md`) |
 | Phase 5 / Step 7: handover to ICT (`predict_meal()`, `test_handover.py`) | ⏳ |
 
 ## Current results
 
 | | Score | Data |
 |---|---|---|
-| Food detection, mAP50-95 | **0.793** (Nutrition5k test) · **0.501** (VFN val) | 49 overhead plates · 536 VFN photos |
+| Food detection, mAP50-95 | **0.455** (VFN test, scored once) · 0.793 (Nutrition5k test) · 0.501 (VFN val) | 1,016 VFN photos · 49 overhead plates · 536 VFN photos |
+| Corrections a user must make per photo | **0.86** (54% of photos need none; 2.2 on photos with 2+ different foods) | 1,016 VFN test photos |
 | Grams, median error per plate | **19%** (61% of plates within ±25%; 18% with each plate's true distance) | 49 Nutrition5k test plates, weighed grams, lab camera on a stand (fixed 35.8 cm), scored once in Phase 4 |
 | Grams on phone photos, median error | **36%** (signed −26%; 27% of photos within ±25%) | 33 photos of 7 weighed portions, 1 phone (Redmi 14C), 1 plate; app default (fixed 30 cm) |
 | kcal, mean absolute error | **62 kcal** (true mean 187 kcal per plate) | same |
