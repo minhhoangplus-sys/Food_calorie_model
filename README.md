@@ -153,7 +153,7 @@ grams-per-cm² is a guess (16 foods with no weighed plates), when YOLO's confide
 (`detection.review_conf`; the user should confirm the food name), or (only with `distance_source: depth_anything`) when the camera distance is outside 18-75 cm (then every food). The app should then ask the user to check (Small / Standard / Large or grams).
 The 0.6 cutoff (Phase 3, 2026-12-19) was picked on VFN val 536: it flags 58% of wrong-food boxes and 14% of right ones;
 about 4 in 10 wrong-food boxes are confident (above 0.6) and are not caught.
-Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`.
+Note for ICT (Vietnamese): `docs/guides/ict_output_fields_vi.md`. Whole-project overview in Vietnamese (also in the ICT zip): `docs/guides/tong_quan_du_an_vi.md`.
 
 ## Learning path (read in this order)
 

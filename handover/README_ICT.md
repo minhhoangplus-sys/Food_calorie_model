@@ -1,5 +1,8 @@
 # Module ước tính calo từ ảnh bữa ăn: hướng dẫn cho nhóm ICT
 
+> **Muốn hiểu toàn bộ dự án** (dữ liệu, cách huấn luyện, vì sao chọn cách làm này, kết quả, giới hạn)?
+> Đọc `docs/TONG_QUAN_DU_AN.md`. File này chỉ hướng dẫn cài đặt và sử dụng.
+
 Gói này do nhóm Data Science (DS) bàn giao. Đưa vào **một ảnh chụp bữa ăn**, module trả về **danh sách món
 (25 loại), số gam và số kcal của từng món** dưới dạng JSON. Không cần repo git của nhóm DS.
 
@@ -23,6 +26,7 @@ Gói này do nhóm Data Science (DS) bàn giao. Đưa vào **một ảnh chụp 
 | `data/area_calibration_25_clean_lensfix.json` | Số gam trên mỗi cm² của từng món |
 | `data/density_calibration_25.json` | Hệ số mật độ (module đọc khi khởi động) |
 | `sample/` | Ảnh mẫu + kết quả mong đợi (cho script kiểm tra) |
+| `docs/TONG_QUAN_DU_AN.md` | **Tổng quan dự án**: quy trình, dữ liệu, quyết định, kết quả, giới hạn |
 | `docs/ict_output_fields_vi.md` | Giải thích chi tiết các trường JSON, cờ "vui lòng kiểm tra", ống kính, 30 cm |
 | `docs/evaluation_results.md` | Kết quả đánh giá cuối cùng (tiếng Anh) |
 | `requirements.txt`, `VERSION.txt` | Thư viện cần cài; phiên bản + mã SHA-256 của mô hình |

@@ -31,6 +31,7 @@ EXTRA = {  # destination in the package -> source in the repo
     "sample/expected_output.json": "handover/sample/expected_output.json",
     "README.md": "handover/README_ICT.md",
     "requirements.txt": "handover/requirements.txt",
+    "docs/TONG_QUAN_DU_AN.md": "docs/guides/tong_quan_du_an_vi.md",
     "docs/ict_output_fields_vi.md": "docs/guides/ict_output_fields_vi.md",
     "docs/evaluation_results.md": "reports/evaluation_results.md",
     "docs/vfn_test_confusion_matrix.png": "reports/step6/vfn_test_confusion_matrix_normalized.png",
