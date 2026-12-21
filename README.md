@@ -27,7 +27,7 @@ off depending on phone and scene (`reports/phase3_real_photos.md`).
 | Phase 3: real phone photos | ✅ lens fix, low-confidence flag, Nutrition5k lens fix (grams per cm² were 1.78× too low), **app default now fixed 30 cm** (`reports/phase3_real_photos.md`, team brief `docs/guides/phase3_van_de_cho_nhom_vi.md`) |
 | Phase 4: one-time final score on the 49 Nutrition5k test plates | ✅ (`reports/phase4_final_n5k.md`) |
 | Step 6: one-time final score on VFN test | ✅ (`reports/step6_final_vfn.md`) |
-| Phase 5 / Step 7: handover to ICT (`predict_meal()`, `test_handover.py`) | ⏳ |
+| Phase 5 / Step 7: handover to ICT | ✅ package built by `handover/build_handover.py`; ICT self-check `pipeline/test_handover.py`; scorecard `reports/evaluation_results.md` |
 
 ## Current results
 
@@ -69,6 +69,8 @@ App default settings (`pipeline/pipeline_config.yaml`): `best_n5k_25_clean.pt`, 
 | `pipeline/tools/` | run-once data tools: Nutrition5k download, images, auto-boxes, review (`n5k_*.py`); 28 → 25 classes (`remap_25.py`, `build_dataset_25.py`) |
 | `pipeline/eval/` | training, fitting and scoring tools: `finetune_n5k.py`, `fit_area.py`, `calibrate_density.py`, `eval_*.py`, `benchmark_latency.py` |
 | `pipeline/tests/` | unit tests |
+| `pipeline/test_handover.py` | ICT self-check: one command → PASS / FAIL (Step 7) |
+| `handover/` | Step 7: `build_handover.py` (makes the ICT package), ICT README (Vietnamese), runtime `requirements.txt`, sample photo + expected result |
 | `data/` | nutrition tables, learned grams-per-cm² (`area_calibration*.json`), `nutrition5k/` labels + README |
 | `models/` | small metadata only; model weights (`*.pt`) are **not in git** (see Setup) |
 | `reports/` | current results; `reports/phase3/` = Phase 3 result tables |
@@ -97,7 +99,16 @@ Not in git (too big), put them next to the repo / in `models/`:
 
 ```bash
 python pipeline/predict.py --image path/to/photo.jpg                 # photo -> JSON (foods, grams, kcal), best setup
+python pipeline/test_handover.py                                     # self-check on the sample photo -> PASS / FAIL
+python handover/build_handover.py                                    # ICT package -> dist/food_calorie_module/ + .zip (~44 MB)
 ```
+
+**Handover to ICT (Step 7).** ICT gets the zip, not this repo: 7 app `.py` files + config, the 2 models, 4 small
+JSON tables, the self-check, a sample photo (Nutrition5k, CC BY 4.0) with its expected result, a Vietnamese README
+(`handover/README_ICT.md`) and `reports/evaluation_results.md`. The build runs the self-check inside the built copy and
+writes no zip if it fails. `VERSION.txt` in the package records the git commit and SHA-256 of every model file.
+Backend use: `from pipeline.predict import predict_meal` (fixed 2026-12-21: this import used to fail with
+`No module named 'segmenter'`). New optional argument `camera_distance_cm` (default: config, 30 cm).
 
 Re-measure on Nutrition5k (fit on train plates only, then score):
 
@@ -116,6 +127,9 @@ python pipeline/eval/eval_nutrition5k.py --config $C --tag _area25clean
 - Report every number with its data and sample size.
 
 ## Output (what ICT receives)
+
+Full field table for ICT (Vietnamese): `handover/README_ICT.md` §5. The plan's `volume_cm3` field is not output (area method).
+
 
 Per food: `food_name`, `bbox`, `confidence`, `estimated_mass_g`, `kcal`, `volume_source`, `fallback_reason`, `needs_review`, ...
 Per meal: `items`, `total_calories`, `needs_review`, `review_reasons`, `camera_distance_cm`, `focal_px`, `focal_source`, `lens_mm_35`, ...

@@ -82,7 +82,7 @@ Trước bản sửa này, ảnh chụp **dọc** bị tính sai góc nhìn (đ�
 
 App **không còn đoán khoảng cách bằng Depth Anything** (trên điện thoại nó sai 2.3–5.5 lần). Thay vào đó module
 giả định điện thoại cách đĩa **30 cm** (`camera.distance_source: fixed`, `camera_distance_cm: 30`).
-Trường `camera_distance_cm` trong kết quả sẽ luôn là `30.0`. Module cũng nhẹ và nhanh hơn (không tải Depth Anything).
+Trường `camera_distance_cm` trong kết quả sẽ là `30.0` (trừ khi ICT truyền `predict_meal(path, camera_distance_cm=...)`). Module cũng nhẹ và nhanh hơn (không tải Depth Anything).
 
 **Màn hình chụp ảnh cần hướng dẫn người dùng:**
 - Chữ gợi ý: **"Giữ điện thoại cách đĩa khoảng 30 cm (khoảng một gang tay rưỡi), chụp thẳng từ trên xuống"**.

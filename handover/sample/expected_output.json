@@ -1,0 +1,114 @@
+{
+  "sample_source": "Nutrition5k (Google, CC BY 4.0, github.com/google-research-datasets/Nutrition5k), dish_1563303386, TRAIN split, lab camera ~35 cm above the plate",
+  "sample_lens_mm_35": 33.3,
+  "sample_camera_distance_cm": 35.8,
+  "sample_truth": {
+    "weighed_g": {
+      "baked_potato": 51.0,
+      "carrot": 63.1,
+      "chicken": 88.1
+    },
+    "total_g": 202.2,
+    "total_kcal": 274.1
+  },
+  "items": [
+    {
+      "class_id": 6,
+      "food_name": "carrot",
+      "bbox": [
+        190.2,
+        178.7,
+        418.7,
+        369.5
+      ],
+      "confidence": 0.964,
+      "area_cm2": 78.0,
+      "g_per_cm2": 0.877,
+      "g_per_cm2_source": "fitted",
+      "estimated_mass_g": 68.4,
+      "portion_preset": "Small",
+      "kcal": 28.0,
+      "volume_source": "area",
+      "fallback_reason": null,
+      "mask_area_px": 23074,
+      "needs_review": false
+    },
+    {
+      "class_id": 3,
+      "food_name": "baked_potato",
+      "bbox": [
+        361.7,
+        200.6,
+        526.1,
+        396.2
+      ],
+      "confidence": 0.951,
+      "area_cm2": 28.0,
+      "g_per_cm2": 1.329,
+      "g_per_cm2_source": "fitted",
+      "estimated_mass_g": 37.2,
+      "portion_preset": "Small",
+      "kcal": 56.9,
+      "volume_source": "area",
+      "fallback_reason": null,
+      "mask_area_px": 8272,
+      "needs_review": false
+    },
+    {
+      "class_id": 8,
+      "food_name": "chicken",
+      "bbox": [
+        311.8,
+        118.5,
+        492.2,
+        256.8
+      ],
+      "confidence": 0.939,
+      "area_cm2": 58.8,
+      "g_per_cm2": 1.316,
+      "g_per_cm2_source": "fitted",
+      "estimated_mass_g": 77.4,
+      "portion_preset": "Small",
+      "kcal": 153.6,
+      "volume_source": "area",
+      "fallback_reason": null,
+      "mask_area_px": 17393,
+      "variants": [
+        {
+          "variant": "chicken_breast",
+          "kcal_per_100g": 165.0,
+          "kcal": 127.7,
+          "standard_serving_g": 140.0,
+          "density_g_per_cm3": 1.05
+        },
+        {
+          "variant": "chicken_thigh",
+          "kcal_per_100g": 232.0,
+          "kcal": 179.6,
+          "standard_serving_g": 137.0,
+          "density_g_per_cm3": 1.02
+        }
+      ],
+      "needs_review": false
+    }
+  ],
+  "total_calories": 238.5,
+  "needs_review": false,
+  "review_reasons": [],
+  "image_size": [
+    640,
+    480
+  ],
+  "focal_px": 615.7,
+  "camera_distance_cm": 35.8,
+  "cm_per_px": 0.0581,
+  "mass_method": "area",
+  "timings_ms": {
+    "yolo_ms": 1730.1,
+    "sam_ms": 165.7,
+    "volume_ms": 0.4,
+    "total_ms": 1902.1
+  },
+  "focal_source": "given",
+  "lens_mm_35": 33.3
+}

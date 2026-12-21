@@ -34,3 +34,6 @@ data/simplefood45/
 
 # Food Portion Benchmark (ISSAI, CC BY-NC 4.0): downloaded from Hugging Face issai/Food_Portion_Benchmark, not redistributed
 data/fpb/
+
+# Step 7 handover build output (handover/build_handover.py)
+dist/

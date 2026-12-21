@@ -140,9 +140,36 @@ def _variant_fields(table: NutritionTable, name: str, mass_g: float) -> dict[str
     return {"variants": v} if v else {}
 
 
-def needs_depth(method: str, distance_source: str | None) -> bool:
-    """Depth Anything is only needed for the volume method or for area + depth_anything distance."""
-    return method == "volume" or (distance_source or "depth_anything") == "depth_anything"
+def needs_depth(method: str, distance_source: str | None, camera_distance_cm: float | None = None) -> bool:
+    """Depth Anything is only needed for the volume method or for area + depth_anything distance
+    (not when the caller gives the camera distance)."""
+    if method == "volume":
+        return True
+    return camera_distance_cm is None and (distance_source or "depth_anything") == "depth_anything"
+
+
+def camera_distance(cam: dict[str, Any], override_cm: float | None, depth_anything_cm) -> float:
+    """Camera-to-plate distance (cm) for the area method: the caller's value if given, else the config's
+    fixed camera_distance_cm, else depth_anything_cm() (a function, so Depth Anything only runs when needed)."""
+    if override_cm is not None:
+        if not override_cm > 0:
+            raise ValueError(f"camera_distance_cm must be > 0, got {override_cm}")
+        return float(override_cm)
+    if cam.get("distance_source", "depth_anything") == "fixed":
+        return float(cam["camera_distance_cm"])
+    return float(depth_anything_cm())
+
+
+def _sibling(name: str):
+    """Import another pipeline module, both when run as a script and as the package `pipeline`."""
+    import importlib
+
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as exc:
+        if exc.name != name or not __package__:
+            raise
+        return importlib.import_module(f".{name}", __package__)
 
 
 def _repo_path(p: str) -> Path:
@@ -165,9 +192,7 @@ class MealPredictor:
         self._depth = None  # Depth Anything: loaded on first use only (not needed with a fixed distance)
         self.segmenter = None
         if self.use_sam:
-            from segmenter import Segmenter
-
-            self.segmenter = Segmenter(str(_repo_path(m["sam_weights"])))
+            self.segmenter = _sibling("segmenter").Segmenter(str(_repo_path(m["sam_weights"])))
         cal = self.cfg["data"].get("density_calibration")
         self.table = NutritionTable(
             _repo_path(self.cfg["data"]["nutrition_table"]), _repo_path(cal) if cal else None
@@ -189,16 +214,15 @@ class MealPredictor:
     def depth(self):
         """Depth Anything V2 Metric, loaded the first time it is needed."""
         if self._depth is None:
-            from depth_estimator import DepthEstimator  # noqa: WPS433 (lazy: heavy imports)
-
-            self._depth = DepthEstimator(self.cfg["models"]["depth_model"])
+            self._depth = _sibling("depth_estimator").DepthEstimator(self.cfg["models"]["depth_model"])
         return self._depth
 
     def predict(
         self, image_path: str | Path, conf_threshold: float | None = None, method: str | None = None,
-        lens_mm_35: float | None = None,
+        lens_mm_35: float | None = None, camera_distance_cm: float | None = None,
     ) -> dict[str, Any]:
-        """lens_mm_35: the phone's 35 mm-equivalent lens, if the caller knows it (else read from the photo file)."""
+        """lens_mm_35: the phone's 35 mm-equivalent lens, if the caller knows it (else read from the photo file).
+        camera_distance_cm: camera-to-plate distance, if the caller knows it (else from the config: fixed 30 cm)."""
         import cv2
 
         t0 = time.perf_counter()
@@ -242,7 +266,7 @@ class MealPredictor:
         # 3. How far away is every pixel: metric depth on the full photo (skipped with a fixed camera distance)
         cam = self.cfg["camera"]
         depth_cm = None
-        if needs_depth(method, cam.get("distance_source")):
+        if needs_depth(method, cam.get("distance_source"), camera_distance_cm):
             t = time.perf_counter()
             depth_cm = self.depth(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB))
             timings["depth_ms"] = (time.perf_counter() - t) * 1000
@@ -253,7 +277,8 @@ class MealPredictor:
         f_px = lens["focal_px"]
         lens_out = {"focal_source": lens["focal_source"], "lens_mm_35": lens["lens_mm_35"]}
         if method == "area":
-            out = self._area_items(boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0)
+            out = self._area_items(boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0,
+                                   camera_distance_cm)
             out.update(lens_out)
             return out
         depth_scale = 1.0
@@ -308,16 +333,14 @@ class MealPredictor:
             "timings_ms": _round(timings),
         }
 
-    def _area_items(self, boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0) -> dict[str, Any]:
+    def _area_items(self, boxes, classes, scores, masks, depth_cm, f_px, w, h, timings, t, t0,
+                    distance_override: float | None = None) -> dict[str, Any]:
         """grams = mask area (cm2) x grams-per-cm2; cm per pixel from the corrected camera distance."""
         cam, vol_cfg, am = self.cfg["camera"], self.cfg["volume"], self.area_model
         assert am is not None
-        if cam.get("distance_source", "depth_anything") == "fixed":
-            distance = float(cam["camera_distance_cm"])
-        else:
-            ring = int(vol_cfg["ring_px"])
-            da_plate = float(np.median([plate_level(depth_cm, boxes[i], masks, ring) for i in range(len(boxes))]))
-            distance = am.true_distance_cm(da_plate)
+        ring = int(vol_cfg["ring_px"])
+        distance = camera_distance(cam, distance_override, lambda: am.true_distance_cm(
+            float(np.median([plate_level(depth_cm, boxes[i], masks, ring) for i in range(len(boxes))]))))
         cmpx = cm_per_px(distance, f_px)
         ratio_ok = tuple(vol_cfg["mass_ok_ratio"])
         names = [self.table.by_id[int(c)] for c in classes]
@@ -387,17 +410,20 @@ _PREDICTOR: MealPredictor | None = None
 
 
 def predict_meal(
-    image_path: str | Path, conf_threshold: float | None = None, lens_mm_35: float | None = None
+    image_path: str | Path, conf_threshold: float | None = None, lens_mm_35: float | None = None,
+    camera_distance_cm: float | None = None,
 ) -> dict[str, Any]:
-    """The handover function for ICT: loads models on first call, then reuses them.
+    """The handover function for ICT: loads models on first call (a few seconds), then reuses them.
 
     lens_mm_35: pass the phone's 35 mm-equivalent lens if you know it (e.g. from your own camera
     screen). Otherwise it is read from the photo file, so pass the ORIGINAL file, not a re-saved copy.
+    camera_distance_cm: pass it if your app knows how high the phone was; default = 30 cm (config).
+    Not thread-safe: call it from one worker at a time.
     """
     global _PREDICTOR
     if _PREDICTOR is None:
         _PREDICTOR = MealPredictor()
-    return _PREDICTOR.predict(image_path, conf_threshold, lens_mm_35=lens_mm_35)
+    return _PREDICTOR.predict(image_path, conf_threshold, lens_mm_35=lens_mm_35, camera_distance_cm=camera_distance_cm)
 
 
 def main() -> None:
@@ -409,11 +435,13 @@ def main() -> None:
     ap.add_argument("--anchor", choices=["plate", "none"], default=None, help="override camera.scale_anchor")
     ap.add_argument("--method", choices=["area", "volume"], default=None, help="override mass.method")
     ap.add_argument("--lens-mm", type=float, default=None, help="phone lens, 35 mm equivalent (default: read from the photo)")
+    ap.add_argument("--distance-cm", type=float, default=None, help="camera-to-plate distance (default: from the config)")
     args = ap.parse_args()
     predictor = MealPredictor(args.config or DEFAULT_CONFIG, use_sam=False if args.no_sam else None)
     if args.anchor:
         predictor.cfg["camera"]["scale_anchor"] = args.anchor
-    print(json.dumps(predictor.predict(args.image, args.conf, args.method, lens_mm_35=args.lens_mm), indent=2))
+    print(json.dumps(predictor.predict(args.image, args.conf, args.method, lens_mm_35=args.lens_mm,
+                                                 camera_distance_cm=args.distance_cm), indent=2))
 
 
 if __name__ == "__main__":

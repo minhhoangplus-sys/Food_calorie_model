@@ -1,0 +1,14 @@
+# Food calorie module: packages needed to RUN predict_meal() (not to train).
+# Tested with Python 3.12 and the versions in the comments (2026-12-21).
+# No GPU? Install the smaller CPU build of torch first:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+ultralytics>=8.3.0      # YOLO11 + MobileSAM (tested 8.4.216; brings tqdm, requests, psutil, ...)
+torch>=2.0.0            # tested 2.14.0
+torchvision             # tested 0.29.2
+opencv-python           # tested 5.1.0.95 (opencv-python-headless also works on a server)
+pillow                  # tested 12.2.0, reads the lens from the photo (EXIF)
+numpy                   # tested 2.4.2
+pyyaml                  # tested 6.0.3, reads pipeline_config.yaml
+
+# Only if you switch camera.distance_source back to "depth_anything" (not the default; downloads ~100 MB on first use):
+# transformers          # tested 5.24.0
